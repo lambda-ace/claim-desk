@@ -1,6 +1,7 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
+from app.api import claims_router, policies_router, policyholders_router
 from app.database import create_db_and_tables, engine
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -30,6 +31,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(policyholders_router)
+app.include_router(policies_router)
+app.include_router(claims_router)
 
 
 @app.get("/health", tags=["System"])

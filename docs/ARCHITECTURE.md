@@ -8,18 +8,20 @@ This document describes the current baseline and the intended high-level structu
 
 ## 2. Current implementation status
 
-The implemented baseline consists of M001 and M002:
+The implemented baseline consists of M001, M002, and M003:
 
 - **Backend:** A FastAPI application exposes `GET /health`, which returns `{"status": "ok"}`.
 - **Frontend:** A React + TypeScript + Vite application uses a centralized API client to call `/health`, verifies the response, and displays backend connection status.
 - **Local frontend integration:** The backend permits CORS requests from `http://localhost:5173` and `http://127.0.0.1:5173`, and the frontend-to-backend health-check communication has been verified.
 - **API documentation:** FastAPI generates interactive documentation at `/docs` and the OpenAPI schema at `/openapi.json` while the backend is running.
 - **Database:** SQLModel defines four implemented entities: Policyholder, InsurancePolicy, Claim, and ClaimStatusHistory. SQLite is the development database, and FastAPI's lifespan initializes the schema at startup.
+- **M003 API:** Versioned policyholder, insurance policy, and claim routers expose create, retrieve, list, filter, pagination, and permitted claim PATCH operations.
 
 The following functionality is planned but not implemented:
 
-- Claims-management API endpoints.
 - User-facing claim intake, review, status tracking, and reimbursement functionality.
+- Claim status transitions and status-history recording.
+- Reimbursement functionality.
 - Authentication and authorization.
 
 Do not describe planned components as implemented until the code exists and has been verified.
@@ -57,6 +59,14 @@ The following responsibilities describe the target architecture. They are not al
 - Return appropriate HTTP status codes and non-sensitive error messages.
 - Keep route handlers focused on HTTP concerns; move business logic into service functions when that improves clarity.
 
+The M003 backend uses these module boundaries:
+
+- `backend/app/api/v1/`: FastAPI routers for policyholders, policies, and claims.
+- `backend/app/schemas/`: Pydantic request, response, and pagination models.
+- `backend/app/services/`: database operations and business rules.
+- `backend/app/models/`: SQLModel table models and relationships.
+- `backend/app/database.py`: engine creation, foreign-key setup, schema creation, and session injection.
+
 ### Database
 
 - Store application records using a relational model.
@@ -72,19 +82,21 @@ The database module owns the engine, database URL, foreign-key connection setup,
 
 The development database is stored at `backend/claim_desk.db`. Tests create isolated temporary SQLite databases rather than modifying that file.
 
-## 5. Intended request flow
+## 5. Implemented request flow
 
 The intended flow for a typical frontend operation is:
 
 1. A user performs an action in the React interface.
 2. The frontend sends an HTTP request with JSON data to the FastAPI backend.
-3. FastAPI validates the request against its input schema.
-4. The backend applies the relevant business rules.
-5. The data layer reads or writes records in SQLite.
-6. FastAPI returns a JSON response and an appropriate HTTP status code.
+3. FastAPI validates the request against a Pydantic input schema.
+4. A thin route handler delegates to a service function.
+5. The service applies business rules and reads or writes records through the injected SQLModel session.
+6. FastAPI serializes a separate response schema and returns the appropriate HTTP status code.
 7. The frontend displays the result.
 
-This describes the target interaction pattern. Only the health-check endpoint and frontend-to-backend health-check communication are currently implemented. Database initialization is implemented separately from HTTP request handling.
+Database sessions are yielded by `get_session()` and closed after each request. List services use database-level filtering, count queries, deterministic ID ordering, and SQL offset/limit pagination.
+
+The API returns `404` for missing resources or referenced parents, `409` for duplicate identifiers, and `422` for invalid request data. Integrity errors are rolled back before a non-sensitive conflict response is returned.
 
 ## 6. Repository layout
 
@@ -102,8 +114,12 @@ ClaimDesk/
 ├── frontend/
 └── backend/
     ├── app/
+    │   ├── api/
+    │   │   └── v1/
     │   ├── database.py
-    │   └── models/
+    │   ├── models/
+    │   ├── schemas/
+    │   └── services/
     ├── main.py
     ├── requirements.txt
     └── tests/

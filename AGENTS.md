@@ -26,7 +26,15 @@ Current Starting Point
 - M001 is complete: the FastAPI application has a working GET /health endpoint returning {"status": "ok"}, and the React + TypeScript + Vite frontend communicates with it through a centralized API client and displays the connection status.
 - FastAPI's interactive API documentation is available at /docs while the backend is running.
 - M002 is complete: the SQLModel database layer initializes SQLite automatically at FastAPI startup and implements four entities: Policyholder, InsurancePolicy, Claim, and ClaimStatusHistory.
-- Claims-management API endpoints and user-facing claims functionality are not yet implemented.
+- M003 is complete: versioned policyholder, insurance-policy, and claim REST routes use Pydantic schemas and service functions.
+- User-facing claims functionality is not yet implemented.
+
+API conventions:
+- Keep versioned routes under `backend/app/api/v1/`.
+- Keep request and response Pydantic schemas in `backend/app/schemas/`.
+- Keep database operations and business rules in `backend/app/services/`.
+- Inject SQLModel sessions through `app.database.get_session`.
+- Preserve FastAPI's standard validation behavior and return non-sensitive HTTP errors.
 Completion Report
 When finishing a task, state:
 - What changed.

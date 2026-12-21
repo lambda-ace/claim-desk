@@ -122,6 +122,14 @@ This document records the current project decisions and important deferred choic
 
 **Rationale:** The initial schema is created from SQLModel metadata for local development. A migration tool will be required before production schema changes or when existing databases need versioned upgrades.
 
+## D015 — Use versioned routers, schemas, and services
+
+**Status:** Accepted
+
+**Decision:** Organize M003 business endpoints into `/api/v1` FastAPI routers, keep Pydantic request and response schemas separate from SQLModel tables, and place database operations and business rules in service functions.
+
+**Rationale:** This keeps HTTP concerns thin, makes request validation explicit, and separates persistence/business logic from route definitions without introducing unnecessary framework abstractions.
+
 ---
 
 ## Updating this log

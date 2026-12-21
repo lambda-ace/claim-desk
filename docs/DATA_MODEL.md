@@ -4,6 +4,8 @@
 
 This document describes the initial persistent data model implemented in Milestone 002.
 
+Milestone 003 uses these existing entities and constraints without changing the database schema. The API creates policyholders, policies, and claims; policy associations and unique identifiers are enforced by the existing foreign keys and unique constraints.
+
 The backend currently defines four SQLModel table models:
 
 | Entity | Purpose | Status |

@@ -12,7 +12,9 @@ The repository is at an initial setup stage:
 - FastAPI provides interactive API documentation at `/docs`.
 - The React + TypeScript + Vite frontend has been scaffolded.
 - The backend permits local frontend requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
-- Claim management, database persistence, and authentication are not implemented yet.
+- SQLModel defines the initial policyholder, insurance policy, claim, and claim-status-history schema.
+- SQLite persistence initializes automatically when the FastAPI application starts.
+- Claim-management API endpoints and authentication are not implemented yet.
 
 The repository documentation clearly separates implemented functionality from planned work.
 
@@ -22,8 +24,8 @@ The repository documentation clearly separates implemented functionality from pl
 | --- | --- |
 | Frontend | React, TypeScript, Vite |
 | Backend | Python, FastAPI |
-| Data layer | SQLModel (planned) |
-| Development database | SQLite (planned) |
+| Data layer | SQLModel |
+| Development database | SQLite |
 | Backend tests | Pytest |
 
 ## Repository layout
@@ -31,8 +33,12 @@ The repository documentation clearly separates implemented functionality from pl
 ```text
 ClaimDesk/
 ├── backend/
+│   ├── app/
+│   │   ├── database.py
+│   │   └── models/
 │   ├── main.py
-│   └── requirements.txt
+│   ├── requirements.txt
+│   └── tests/
 ├── frontend/
 │   ├── src/
 │   ├── package.json
@@ -116,10 +122,17 @@ npm run lint
 Backend tests:
 
 ```bash
-python -m pytest
+python -m pytest backend/tests
 ```
 
-The repository does not currently contain backend test files, so the Pytest command is ready for tests as the backend grows.
+Backend lint and formatting checks:
+
+```bash
+backend/.venv/Scripts/python.exe -m ruff check backend
+backend/.venv/Scripts/python.exe -m ruff format --check backend
+```
+
+The backend creates `backend/claim_desk.db` automatically on startup. Generated SQLite database files are excluded by `.gitignore`.
 
 ## API
 
@@ -135,7 +148,7 @@ See [docs/API.md](docs/API.md) for API conventions and the current implementatio
 
 - [Architecture](docs/ARCHITECTURE.md): current structure and intended component responsibilities.
 - [API](docs/API.md): implemented endpoints and future API conventions.
-- [Data model](docs/DATA_MODEL.md): proposed domain entities and relationships.
+- [Data model](docs/DATA_MODEL.md): implemented initial entities and relationships.
 - [Technical decisions](docs/DECISIONS.md): accepted and deferred project decisions.
 
 ## Data and privacy

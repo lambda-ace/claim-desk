@@ -32,7 +32,7 @@ This document records the current project decisions and important deferred choic
 
 **Decision:** Use SQLModel for typed database models and persistence integration.
 
-**Rationale:** It provides a Python-oriented way to define models that work with SQL databases and fits the selected FastAPI backend.
+**Rationale:** SQLModel provides Python type hints, Pydantic validation, SQLAlchemy persistence, relationships, and FastAPI-compatible session patterns in one library. It keeps the initial data layer concise without introducing a separate ORM abstraction.
 
 ## D004 — Start with SQLite for local development
 
@@ -89,6 +89,38 @@ This document records the current project decisions and important deferred choic
 **Decision:** No authentication or role-based access control is included in the current baseline. Revisit this when a concrete application requirement is defined, especially before any public deployment involving user accounts or sensitive data.
 
 **Rationale:** Authentication adds security and implementation complexity and is not required for the initial local prototype.
+
+## D011 — Use Decimal for monetary values
+
+**Status:** Accepted
+
+**Decision:** Store coverage limits and claimed amounts with SQLModel `Decimal` fields backed by fixed-precision numeric database columns.
+
+**Rationale:** Binary floating-point values can introduce rounding errors. Decimal values and a two-decimal scale provide predictable financial calculations and storage for the initial schema.
+
+## D012 — Enforce referential integrity
+
+**Status:** Accepted
+
+**Decision:** Define foreign keys for every relationship and enable SQLite `PRAGMA foreign_keys=ON` on each database connection.
+
+**Rationale:** Database-enforced relationships prevent orphaned policies, claims, and status-history records. Foreign keys use restrictive deletion behavior so related records are not silently destroyed.
+
+## D013 — Create the initial schema from SQLModel metadata
+
+**Status:** Accepted
+
+**Decision:** Import all table models and call SQLModel metadata creation during FastAPI lifespan startup.
+
+**Rationale:** This is a small, deterministic way to create the initial local schema without introducing a migration framework. The database module remains separate from model definitions, and tests can supply an isolated engine.
+
+## D014 — Defer schema migrations
+
+**Status:** Deferred
+
+**Decision:** Do not introduce a migration framework in Milestone 002.
+
+**Rationale:** The initial schema is created from SQLModel metadata for local development. A migration tool will be required before production schema changes or when existing databases need versioned upgrades.
 
 ---
 

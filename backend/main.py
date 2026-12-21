@@ -1,11 +1,22 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
+from app.database import create_db_and_tables, engine
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    create_db_and_tables(engine)
+    yield
+
 
 app = FastAPI(
     title="ClaimDesk API",
     description="Insurance Claims Management System",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 # Allow the local React development server to access this API.

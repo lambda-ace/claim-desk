@@ -14,7 +14,7 @@ The project is at its initial setup stage:
 - **Local frontend integration:** The backend permits CORS requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
 - **API documentation:** FastAPI generates interactive documentation at `/docs` and the OpenAPI schema at `/openapi.json` while the backend is running.
 - **Frontend:** A React + TypeScript + Vite application has been scaffolded separately. Frontend-to-backend communication is not yet confirmed as implemented.
-- **Database:** Persistence has not yet been implemented. SQLite is the selected development database; SQLModel is the selected data-layer library.
+- **Database:** SQLModel defines the initial policyholder, insurance policy, claim, and claim-status-history tables. SQLite is the development database, and FastAPI's lifespan initializes the schema at startup.
 - **Authentication and authorization:** Not implemented and not part of the current baseline.
 
 Do not describe planned components as implemented until the code exists and has been verified.
@@ -56,6 +56,14 @@ PostgreSQL, Docker, deployment infrastructure, and external AI services are not 
 - Enforce appropriate relationships and constraints.
 - Use SQLite for local development initially.
 - Keep database-specific code straightforward so a future PostgreSQL migration remains possible if needed.
+- Create and reuse one SQLAlchemy/SQLModel engine for the application.
+- Use a FastAPI dependency to yield database sessions and close them reliably.
+- Enable SQLite foreign-key enforcement on every database connection.
+- Initialize tables through SQLModel metadata during FastAPI startup.
+
+The database module owns the engine, database URL, foreign-key connection setup, table creation, and session dependency. Model definitions remain separate in `backend/app/models/`.
+
+The development database is stored at `backend/claim_desk.db`. Tests create isolated temporary SQLite databases rather than modifying that file.
 
 ## 5. Intended request flow
 
@@ -69,7 +77,7 @@ The intended flow for a typical frontend operation is:
 6. FastAPI returns a JSON response and an appropriate HTTP status code.
 7. The frontend displays the result.
 
-This describes the target interaction pattern. Only the health-check endpoint is currently confirmed as implemented.
+This describes the target interaction pattern. Only the health-check endpoint is currently confirmed as implemented. Database initialization is implemented separately from HTTP request handling.
 
 ## 6. Repository layout
 
@@ -86,6 +94,12 @@ ClaimDesk/
 │   └── DECISIONS.md
 ├── frontend/
 └── backend/
+    ├── app/
+    │   ├── database.py
+    │   └── models/
+    ├── main.py
+    ├── requirements.txt
+    └── tests/
 ```
 
 The exact internal layout may evolve as features are implemented. Keep frontend code, backend code, tests, and documentation in their respective areas.

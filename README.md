@@ -1,0 +1,152 @@
+# ClaimDesk
+
+ClaimDesk is a full-stack insurance claims management portfolio application built with Python, FastAPI, React, and TypeScript. It models a fictional claims workflow, including claim registration, review, status tracking, and reimbursement records.
+
+The project emphasizes clean architecture, reliable data management, and practical business workflows. It uses only synthetic data and does not reproduce any proprietary insurance software, branding, or workflows.
+
+## Project status
+
+The repository is at an initial setup stage:
+
+- The FastAPI backend exposes `GET /health` and returns `{"status": "ok"}`.
+- FastAPI provides interactive API documentation at `/docs`.
+- The React + TypeScript + Vite frontend has been scaffolded.
+- Claim management, database persistence, and authentication are not implemented yet.
+
+The repository documentation clearly separates implemented functionality from planned work.
+
+## Technology
+
+| Area | Technology |
+| --- | --- |
+| Frontend | React, TypeScript, Vite |
+| Backend | Python, FastAPI |
+| Data layer | SQLModel (planned) |
+| Development database | SQLite (planned) |
+| Backend tests | Pytest |
+
+## Repository layout
+
+```text
+ClaimDesk/
+├── backend/
+│   ├── app/
+│   │   └── main.py
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   ├── package.json
+│   └── vite.config.ts
+├── docs/
+│   ├── API.md
+│   ├── ARCHITECTURE.md
+│   ├── DATA_MODEL.md
+│   └── DECISIONS.md
+├── AGENTS.md
+└── README.md
+```
+
+## Prerequisites
+
+- Python 3.11 or newer
+- Node.js 20.19 or newer (or Node.js 22.12 or newer)
+- npm
+
+## Local setup
+
+Run the backend and frontend in separate terminals from the repository root.
+
+### 1. Create a Python virtual environment
+
+Windows PowerShell:
+
+```powershell
+python -m venv backend/.venv
+backend/.venv/Scripts/Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r backend/requirements.txt
+```
+
+macOS or Linux:
+
+```bash
+python -m venv backend/.venv
+source backend/.venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r backend/requirements.txt
+```
+
+### 2. Start the backend
+
+With the virtual environment active:
+
+```bash
+python -m uvicorn app.main:app --reload --app-dir backend
+```
+
+The backend is available at:
+
+- API: `http://127.0.0.1:8000`
+- Health check: `http://127.0.0.1:8000/health`
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- OpenAPI schema: `http://127.0.0.1:8000/openapi.json`
+
+### 3. Start the frontend
+
+In another terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Vite prints the local frontend URL, normally `http://localhost:5173`.
+
+## Development checks
+
+Frontend build and lint:
+
+```bash
+cd frontend
+npm run build
+npm run lint
+```
+
+Backend tests:
+
+```bash
+python -m pytest
+```
+
+The repository does not currently contain backend test files, so the Pytest command is ready for tests as the backend grows.
+
+## API
+
+The implemented API currently contains one endpoint:
+
+| Method | Path | Response |
+| --- | --- | --- |
+| `GET` | `/health` | `{"status": "ok"}` |
+
+See [docs/API.md](docs/API.md) for API conventions and the current implementation status.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md): current structure and intended component responsibilities.
+- [API](docs/API.md): implemented endpoints and future API conventions.
+- [Data model](docs/DATA_MODEL.md): proposed domain entities and relationships.
+- [Technical decisions](docs/DECISIONS.md): accepted and deferred project decisions.
+
+## Data and privacy
+
+ClaimDesk is a fictional portfolio application. Use synthetic people, policies, claims, and financial values only. Do not add real customer information, credentials, private URLs, proprietary insurance workflows, or confidential screenshots.
+
+## Contributing
+
+Keep changes small and focused:
+
+1. Preserve the separation between frontend presentation, API communication, validation, and backend business logic.
+2. Validate incoming API data and return appropriate HTTP status codes.
+3. Add or update tests for changed behavior.
+4. Update the relevant documentation when setup, architecture, API behavior, or user-facing functionality changes.

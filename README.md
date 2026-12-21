@@ -11,6 +11,7 @@ The repository is at an initial setup stage:
 - The FastAPI backend exposes `GET /health` and returns `{"status": "ok"}`.
 - FastAPI provides interactive API documentation at `/docs`.
 - The React + TypeScript + Vite frontend has been scaffolded.
+- The backend permits local frontend requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
 - Claim management, database persistence, and authentication are not implemented yet.
 
 The repository documentation clearly separates implemented functionality from planned work.
@@ -30,8 +31,7 @@ The repository documentation clearly separates implemented functionality from pl
 ```text
 ClaimDesk/
 ├── backend/
-│   ├── app/
-│   │   └── main.py
+│   ├── main.py
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
@@ -81,7 +81,7 @@ python -m pip install -r backend/requirements.txt
 With the virtual environment active:
 
 ```bash
-python -m uvicorn app.main:app --reload --app-dir backend
+python -m uvicorn main:app --reload --app-dir backend
 ```
 
 The backend is available at:

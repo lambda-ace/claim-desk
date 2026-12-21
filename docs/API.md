@@ -8,6 +8,12 @@ This document describes the HTTP API exposed by the ClaimDesk FastAPI backend.
 
 FastAPI generates interactive API documentation at `/docs` and an OpenAPI schema at `/openapi.json` while the backend is running.
 
+The API is configured with:
+
+- Title: `ClaimDesk API`
+- Description: `Insurance Claims Management System`
+- Version: `0.1.0`
+
 ## 2. Local development base URL
 
 ```text
@@ -36,6 +42,8 @@ Checks whether the backend process is responding.
 
 This endpoint does not verify database connectivity or the availability of any external service. It only confirms that the health-check route is responding.
 
+The endpoint belongs to the `System` tag in the generated API documentation.
+
 ## 4. Interactive documentation
 
 With the backend running, open:
@@ -45,7 +53,16 @@ With the backend running, open:
 
 Use Swagger UI's **Try it out** and **Execute** controls to send requests to the local API.
 
-## 5. API conventions for future endpoints
+## 5. Local frontend access
+
+The backend allows browser requests from these local React development origins:
+
+- `http://localhost:5173`
+- `http://127.0.0.1:5173`
+
+The CORS configuration allows credentials and all HTTP methods and headers for these origins. Other origins are not allowed by the current configuration.
+
+## 6. API conventions for future endpoints
 
 Apply these conventions when adding endpoints:
 
@@ -58,7 +75,7 @@ Apply these conventions when adding endpoints:
 - Document query parameters, path parameters, request schemas, response schemas, and expected errors.
 - Add automated tests for successful and invalid requests.
 
-## 6. Planned API areas — not implemented
+## 7. Planned API areas — not implemented
 
 The following are likely API areas for future ClaimDesk functionality. They are planning notes only, not available endpoints:
 

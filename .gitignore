@@ -1,15 +1,29 @@
 # Python
-backend/.venv/
 __pycache__/
 *.py[cod]
+.venv/
+venv/
 .pytest_cache/
+.ruff_cache/
 
-# Frontend
-frontend/node_modules/
-frontend/dist/
+# Node
+node_modules/
+dist/
 
-# Editors and OS files
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE
 .vscode/
 .idea/
+
+# Operating system
 .DS_Store
 Thumbs.db

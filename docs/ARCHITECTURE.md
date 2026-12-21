@@ -11,6 +11,7 @@ This document describes the current baseline and the intended high-level structu
 The project is at its initial setup stage:
 
 - **Backend:** A FastAPI application is running and exposes `GET /health`, which returns `{"status": "ok"}`.
+- **Local frontend integration:** The backend permits CORS requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
 - **API documentation:** FastAPI generates interactive documentation at `/docs` and the OpenAPI schema at `/openapi.json` while the backend is running.
 - **Frontend:** A React + TypeScript + Vite application has been scaffolded separately. Frontend-to-backend communication is not yet confirmed as implemented.
 - **Database:** Persistence has not yet been implemented. SQLite is the selected development database; SQLModel is the selected data-layer library.

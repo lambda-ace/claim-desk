@@ -17,7 +17,7 @@ The implemented baseline consists of M001, M002, M003, M004, and M004.1:
 - **Database:** SQLModel defines four implemented entities: Policyholder, InsurancePolicy, Claim, and ClaimStatusHistory. SQLite is the development database, and FastAPI's lifespan initializes the schema at startup.
 - **M003 API:** Versioned policyholder, insurance policy, and claim routers expose create, retrieve, list, filter, pagination, and permitted claim PATCH operations.
 - **M004 frontend:** The browser interface consumes the implemented API only. It creates policyholders and policies, registers claims, filters and paginates records, retrieves claim details, and edits only the incident date and claimed amount allowed by the PATCH endpoint.
-- **M004.1 frontend quality:** The browser interface is organized into routing, layout, feature, reusable UI, utility, and service modules. The dashboard uses existing status-filtered API requests for claim totals, frontend tests run without a real backend or internet access, monetary display is centralized in EUR formatting, and responsive/accessibility behavior has been reviewed.
+- **M004.1 frontend quality:** The browser interface is organized into routing, layout, feature, reusable UI, utility, and service modules. The dashboard uses existing status-filtered API requests for claim totals, frontend tests run without a real backend or internet access, monetary display is centralized in EUR formatting, and the implementation includes the responsive and keyboard behavior described below.
 
 The following functionality is planned but not implemented:
 

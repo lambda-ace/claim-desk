@@ -813,6 +813,41 @@ td strong {
   box-shadow: 0 24px 70px rgba(12, 25, 40, 0.24);
 }
 
+.confirmation-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(12, 25, 40, 0.58);
+}
+
+.confirmation-dialog {
+  width: min(420px, 100%);
+  padding: 24px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(12, 25, 40, 0.24);
+}
+
+.confirmation-dialog h3 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.confirmation-dialog p {
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.confirmation-dialog strong {
+  color: var(--ink);
+}
+
 .modal-header h2 {
   margin: 0;
   color: var(--ink);

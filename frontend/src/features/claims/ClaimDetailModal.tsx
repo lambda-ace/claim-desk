@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import {
   DetailItem,
   EmptyState,
@@ -37,18 +43,33 @@ export function ClaimDetailModal({
   const [historyLoading, setHistoryLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingStatus, setPendingStatus] = useState<Claim["status"] | null>(
+    null,
+  );
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelTransitionRef = useRef<HTMLButtonElement>(null);
+  const confirmationRef = useRef<HTMLElement>(null);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     closeButtonRef.current?.focus();
 
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key !== "Escape") return;
+      if (pendingStatus && !submittingRef.current) {
+        setPendingStatus(null);
+      } else if (!pendingStatus) {
+        onClose();
+      }
     }
 
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [onClose]);
+  }, [onClose, pendingStatus]);
+
+  useEffect(() => {
+    if (pendingStatus) cancelTransitionRef.current?.focus();
+  }, [pendingStatus]);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,21 +130,56 @@ export function ClaimDetailModal({
     const newStatus = String(formData.get("new_status") ?? "");
 
     if (!newStatus) return;
+    setPendingStatus(newStatus as Claim["status"]);
+  }
 
+  function cancelTransition() {
+    if (!submittingRef.current) setPendingStatus(null);
+  }
+
+  function handleConfirmationKeyDown(
+    event: ReactKeyboardEvent<HTMLElement>,
+  ) {
+    if (event.key !== "Tab") return;
+
+    const buttons =
+      confirmationRef.current?.querySelectorAll<HTMLButtonElement>(
+        "button:not([disabled])",
+      );
+    if (!buttons || buttons.length === 0) return;
+
+    const firstButton = buttons[0];
+    const lastButton = buttons[buttons.length - 1];
+    if (event.shiftKey && document.activeElement === firstButton) {
+      event.preventDefault();
+      lastButton.focus();
+    } else if (!event.shiftKey && document.activeElement === lastButton) {
+      event.preventDefault();
+      firstButton.focus();
+    }
+  }
+
+  async function handleConfirmTransition() {
+    if (!pendingStatus || submittingRef.current) return;
+
+    submittingRef.current = true;
     setSubmitting(true);
     setError(null);
 
     try {
       const updated = await transitionClaim(claimId, {
-        new_status: newStatus as Claim["status"],
+        new_status: pendingStatus,
       });
       const historyResult = await fetchAllClaimHistory(claimId);
       setClaim(updated);
       setHistory(historyResult);
       onUpdated();
+      setPendingStatus(null);
     } catch (transitionError) {
       setError(getErrorMessage(transitionError));
+      setPendingStatus(null);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -316,6 +372,51 @@ export function ClaimDetailModal({
             title="Claim unavailable"
             description="The requested claim could not be loaded."
           />
+        )}
+
+        {pendingStatus && claim && (
+          <div
+            className="confirmation-backdrop"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <section
+              ref={confirmationRef}
+              className="confirmation-dialog"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="status-confirmation-title"
+              aria-describedby="status-confirmation-description"
+              onKeyDown={handleConfirmationKeyDown}
+            >
+              <h3 id="status-confirmation-title">
+                Confirm status transition
+              </h3>
+              <p id="status-confirmation-description">
+                Change this claim from{" "}
+                <strong>{statusLabel(claim.status)}</strong> to{" "}
+                <strong>{statusLabel(pendingStatus)}</strong>?
+              </p>
+              <div className="form-actions">
+                <button
+                  ref={cancelTransitionRef}
+                  type="button"
+                  className="secondary-button"
+                  disabled={submitting}
+                  onClick={cancelTransition}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={submitting}
+                  onClick={() => void handleConfirmTransition()}
+                >
+                  {submitting ? "Updating…" : "Confirm"}
+                </button>
+              </div>
+            </section>
+          </div>
         )}
       </section>
     </div>

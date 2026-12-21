@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 describe("ClaimDetailModal status workflow", () => {
-  it("uses backend allowed statuses and displays recorded activity", async () => {
+  it("confirms a permitted transition before submitting and displays activity", async () => {
     const user = userEvent.setup();
     const onUpdated = vi.fn();
     const transitionedClaim: Claim = {
@@ -91,13 +91,106 @@ describe("ClaimDetailModal status workflow", () => {
 
     await user.click(screen.getByRole("button", { name: "Update status" }));
 
+    const confirmation = screen.getByRole("alertdialog", {
+      name: "Confirm status transition",
+    });
+    expect(within(confirmation).getByText("submitted")).toBeInTheDocument();
+    expect(within(confirmation).getByText("under review")).toBeInTheDocument();
+    expect(transitionClaimMock).not.toHaveBeenCalled();
+
+    const confirmButton = within(confirmation).getByRole("button", {
+      name: "Confirm",
+    });
+    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton);
+
     expect(transitionClaimMock).toHaveBeenCalledWith(1, {
       new_status: "under_review",
     });
-    expect(onUpdated).toHaveBeenCalledOnce();
+    expect(transitionClaimMock).toHaveBeenCalledOnce();
     expect(
       await screen.findByText("submitted → under review"),
     ).toBeInTheDocument();
+    expect(onUpdated).toHaveBeenCalledOnce();
+  });
+
+  it("cancels a status transition without changing the claim", async () => {
+    const user = userEvent.setup();
+    render(
+      <ClaimDetailModal
+        claimId={1}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    await screen.findByRole("dialog");
+    await user.click(screen.getByRole("button", { name: "Update status" }));
+    await user.click(
+      within(
+        screen.getByRole("alertdialog", {
+          name: "Confirm status transition",
+        }),
+      ).getByRole("button", { name: "Cancel" }),
+    );
+
+    expect(transitionClaimMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Update status" })).toBeEnabled();
+  });
+
+  it("supports keyboard cancellation", async () => {
+    const user = userEvent.setup();
+    render(
+      <ClaimDetailModal
+        claimId={1}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    await screen.findByRole("dialog");
+    await user.click(screen.getByRole("button", { name: "Update status" }));
+
+    const confirmation = screen.getByRole("alertdialog", {
+      name: "Confirm status transition",
+    });
+    const cancelButton = within(confirmation).getByRole("button", {
+      name: "Cancel",
+    });
+    expect(cancelButton).toHaveFocus();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(transitionClaimMock).not.toHaveBeenCalled();
+  });
+
+  it("shows an error when a confirmed transition fails", async () => {
+    const user = userEvent.setup();
+    transitionClaimMock.mockRejectedValue(new Error("Transition failed"));
+
+    render(
+      <ClaimDetailModal
+        claimId={1}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    await screen.findByRole("dialog");
+    await user.click(screen.getByRole("button", { name: "Update status" }));
+    await user.click(
+      within(
+        screen.getByRole("alertdialog", {
+          name: "Confirm status transition",
+        }),
+      ).getByRole("button", { name: "Confirm" }),
+    );
+
+    expect(await screen.findByText("Transition failed")).toBeInTheDocument();
+    expect(transitionClaimMock).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
   it("shows an empty timeline for claims without history", async () => {

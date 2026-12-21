@@ -174,6 +174,21 @@ export async function listPolicyholders(
   );
 }
 
+export async function fetchAllPolicyholders(): Promise<Policyholder[]> {
+  const policyholders: Policyholder[] = [];
+  let offset = 0;
+
+  while (true) {
+    const page = await listPolicyholders({ offset, limit: 100 });
+    policyholders.push(...page.items);
+    offset += page.items.length;
+
+    if (page.items.length === 0 || offset >= page.total) {
+      return policyholders;
+    }
+  }
+}
+
 export async function createPolicyholder(
   payload: PolicyholderCreatePayload,
 ): Promise<Policyholder> {
@@ -189,6 +204,21 @@ export async function listPolicies(
   return requestJson<PaginatedResponse<Policy>>(
     `/api/v1/policies${buildQuery(params)}`,
   );
+}
+
+export async function fetchAllPolicies(): Promise<Policy[]> {
+  const policies: Policy[] = [];
+  let offset = 0;
+
+  while (true) {
+    const page = await listPolicies({ offset, limit: 100 });
+    policies.push(...page.items);
+    offset += page.items.length;
+
+    if (page.items.length === 0 || offset >= page.total) {
+      return policies;
+    }
+  }
 }
 
 export async function createPolicy(

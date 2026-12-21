@@ -349,6 +349,31 @@
   gap: 16px;
 }
 
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  padding: 18px 22px 22px;
+}
+
+.status-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 7px;
+  background: #fafbfc;
+}
+
+.status-card strong {
+  color: var(--navy);
+  font-size: 28px;
+  line-height: 1;
+}
+
 .metric-card {
   display: flex;
   min-height: 154px;
@@ -854,11 +879,13 @@ td strong {
   .sidebar {
     width: 240px;
     transform: translateX(-100%);
-    transition: transform 180ms ease;
+    visibility: hidden;
+    transition: transform 180ms ease, visibility 180ms ease;
   }
 
   .sidebar.is-open {
     transform: translateX(0);
+    visibility: visible;
   }
 
   .sidebar-overlay {
@@ -894,6 +921,10 @@ td strong {
   }
 
   .metric-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .status-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -942,6 +973,11 @@ td strong {
 
   .metric-grid {
     grid-template-columns: 1fr;
+  }
+
+  .status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px;
   }
 
   .metric-card {
@@ -1081,5 +1117,9 @@ td strong {
 
   .form-actions button {
     width: 100%;
+  }
+
+  .status-grid {
+    grid-template-columns: 1fr;
   }
 }

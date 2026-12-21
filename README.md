@@ -6,12 +6,13 @@ The project emphasizes clean architecture, reliable data management, and practic
 
 ## Project status
 
-M001, M002, M003, and M004 are complete:
+M001, M002, M003, M004, and M004.1 are complete:
 
 - M001 established the FastAPI backend and React frontend, including a working `GET /health` request from the frontend and a displayed backend connection status.
 - M002 added the SQLModel database layer, automatic SQLite initialization at FastAPI startup, and four implemented entities: policyholder, insurance policy, claim, and claim-status history.
 - M003 added versioned REST endpoints for policyholders, insurance policies, and claims, including pagination, filtering, validation, and claim PATCH updates.
 - M004 added a responsive React frontend for viewing and creating policyholders, policies, and claims, filtering records, paginating lists, and editing permitted claim fields.
+- M004.1 separated the frontend into routing, layout, feature, reusable UI, utility, and service modules; added a claims-by-status dashboard overview; introduced deterministic Vitest/React Testing Library coverage; centralized EUR display formatting; and improved responsive and keyboard behavior.
 - The FastAPI backend exposes `GET /health` and returns `{"status": "ok"}`.
 - FastAPI provides interactive API documentation at `/docs`.
 - The backend permits local frontend requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
@@ -29,6 +30,7 @@ The repository documentation clearly separates implemented functionality from pl
 | Area | Technology |
 | --- | --- |
 | Frontend | React, TypeScript, Vite |
+| Frontend tests | Vitest, React Testing Library, jest-dom, jsdom |
 | Backend | Python, FastAPI |
 | Data layer | SQLModel |
 | Development database | SQLite |
@@ -128,6 +130,15 @@ npm run build
 npm run lint
 ```
 
+Frontend tests:
+
+```bash
+cd frontend
+npm run test:run
+```
+
+Use `npm run test` for Vitest watch mode during development.
+
 Backend tests:
 
 ```bash
@@ -142,6 +153,10 @@ backend/.venv/Scripts/python.exe -m ruff format --check backend
 ```
 
 The backend creates `backend/claim_desk.db` automatically on startup. Generated SQLite database files are excluded by `.gitignore`.
+
+## Currency display
+
+ClaimDesk is a demo application. Monetary values are displayed in EUR with two decimal places using `Intl.NumberFormat`; backend values and calculations remain unchanged. This convention applies to dashboard, table, form-prefix, and detail displays.
 
 ## API
 

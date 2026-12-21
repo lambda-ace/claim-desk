@@ -6,7 +6,7 @@ Technology
 - Backend: Python and FastAPI.
 - Data layer: SQLModel.
 - Development database: SQLite. Keep database-specific code straightforward so PostgreSQL can be introduced later if required.
-- Tests: Pytest for the backend; use the frontend test tooling already present in the repository. Do not add a testing framework without a clear need.
+- Tests: Pytest for the backend; Vitest with React Testing Library, jest-dom, and jsdom for the frontend.
 Working Rules
 1. Inspect the existing repository and its instructions before making changes. Preserve working code and established conventions.
 2. Implement only the requested feature. Do not add speculative features, dependencies, abstractions, or architecture.
@@ -27,7 +27,8 @@ Current Starting Point
 - FastAPI's interactive API documentation is available at /docs while the backend is running.
 - M002 is complete: the SQLModel database layer initializes SQLite automatically at FastAPI startup and implements four entities: Policyholder, InsurancePolicy, Claim, and ClaimStatusHistory.
 - M003 is complete: versioned policyholder, insurance-policy, and claim REST routes use Pydantic schemas and service functions.
-- User-facing claims functionality is not yet implemented.
+- M004 is complete: the responsive React frontend supports policyholders, policies, claims, filtering, pagination, and permitted claim edits.
+- M004.1 is complete: frontend routing, layout, features, reusable UI, utilities, and API services are separated; frontend tests and dashboard status totals are implemented.
 
 API conventions:
 - Keep versioned routes under `backend/app/api/v1/`.
@@ -35,6 +36,16 @@ API conventions:
 - Keep database operations and business rules in `backend/app/services/`.
 - Inject SQLModel sessions through `app.database.get_session`.
 - Preserve FastAPI's standard validation behavior and return non-sensitive HTTP errors.
+
+Frontend conventions:
+- Keep routing and app-level state in `frontend/src/App.tsx`.
+- Keep navigation and page shell presentation in `frontend/src/layouts/`.
+- Keep feature pages and forms in `frontend/src/features/`.
+- Keep reusable UI in `frontend/src/components/ui/`.
+- Keep API communication and fetch helpers in `frontend/src/services/`.
+- Keep shared formatting and constants in `frontend/src/utils/`.
+- Display demo monetary values in EUR with two decimal places via `Intl.NumberFormat`.
+- Run `npm run lint`, `npm run test:run`, `npx tsc -b`, and `npm run build` from `frontend/` before completion.
 Completion Report
 When finishing a task, state:
 - What changed.

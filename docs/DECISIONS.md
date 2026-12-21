@@ -130,6 +130,30 @@ This document records the current project decisions and important deferred choic
 
 **Rationale:** This keeps HTTP concerns thin, makes request validation explicit, and separates persistence/business logic from route definitions without introducing unnecessary framework abstractions.
 
+## D016 — Test frontend behaviour with Vitest and React Testing Library
+
+**Status:** Accepted
+
+**Decision:** Use Vitest, React Testing Library, jest-dom, and jsdom for frontend automated tests.
+
+**Rationale:** These tools run in the existing Vite/React stack, support deterministic component and API-client tests, and do not require the real backend or internet access.
+
+## D017 — Display demo monetary values in EUR
+
+**Status:** Accepted
+
+**Decision:** Format demo monetary values in EUR with two decimal places using a shared `Intl.NumberFormat` utility.
+
+**Rationale:** EUR is a clear demo convention and `Intl.NumberFormat` handles currency symbols, separators, zero, negative values, and decimal precision consistently. Backend storage and calculations remain unchanged.
+
+## D018 — Separate frontend routing, layout, features, UI, utilities, and services
+
+**Status:** Accepted
+
+**Decision:** Keep application routing in `App.tsx`, navigation shell in `layouts/`, feature pages/forms in `features/`, reusable UI in `components/ui/`, API communication in `services/`, and shared formatting/constants in `utils/`.
+
+**Rationale:** This keeps components focused and maintainable without introducing unnecessary abstractions. Responsive behavior uses a fixed desktop sidebar, overlay navigation below tablet width, labeled mobile table records, one-column mobile forms, and visible keyboard focus.
+
 ---
 
 ## Updating this log

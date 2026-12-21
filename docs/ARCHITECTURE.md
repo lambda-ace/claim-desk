@@ -8,7 +8,7 @@ This document describes the current baseline and the intended high-level structu
 
 ## 2. Current implementation status
 
-The implemented baseline consists of M001, M002, M003, and M004:
+The implemented baseline consists of M001, M002, M003, M004, and M004.1:
 
 - **Backend:** A FastAPI application exposes `GET /health`, which returns `{"status": "ok"}`.
 - **Frontend:** A responsive React + TypeScript + Vite application provides a navigation shell, policyholder and policy management, claims intake and review, filtering, pagination, loading/error states, and backend connection status.
@@ -17,6 +17,7 @@ The implemented baseline consists of M001, M002, M003, and M004:
 - **Database:** SQLModel defines four implemented entities: Policyholder, InsurancePolicy, Claim, and ClaimStatusHistory. SQLite is the development database, and FastAPI's lifespan initializes the schema at startup.
 - **M003 API:** Versioned policyholder, insurance policy, and claim routers expose create, retrieve, list, filter, pagination, and permitted claim PATCH operations.
 - **M004 frontend:** The browser interface consumes the implemented API only. It creates policyholders and policies, registers claims, filters and paginates records, retrieves claim details, and edits only the incident date and claimed amount allowed by the PATCH endpoint.
+- **M004.1 frontend quality:** The browser interface is organized into routing, layout, feature, reusable UI, utility, and service modules. The dashboard uses existing status-filtered API requests for claim totals, frontend tests run without a real backend or internet access, monetary display is centralized in EUR formatting, and responsive/accessibility behavior has been reviewed.
 
 The following functionality is planned but not implemented:
 
@@ -35,6 +36,7 @@ Do not describe planned components as implemented until the code exists and has 
 | Data layer | SQLModel | Typed database models and persistence integration |
 | Development database | SQLite | Local relational persistence |
 | Backend tests | Pytest | Automated verification of backend behaviour |
+| Frontend tests | Vitest + React Testing Library + jest-dom + jsdom | Deterministic browser-component and API-client verification |
 
 PostgreSQL, Docker, deployment infrastructure, and external AI services are not part of the current implementation baseline.
 
@@ -49,6 +51,30 @@ The following responsibilities describe the target architecture. They are not al
 - Call backend endpoints through a small, centralized API client/service layer.
 - Display loading, success, empty, and error states.
 - Avoid implementing authoritative business rules that belong on the backend.
+
+The implemented frontend structure is:
+
+- `frontend/src/App.tsx`: application view routing and backend connection state.
+- `frontend/src/layouts/`: navigation shell, responsive sidebar, header, and connection status.
+- `frontend/src/features/`: dashboard, policyholder, policy, and claim pages/forms.
+- `frontend/src/components/ui/`: reusable icon, feedback, pagination, status badge, and detail primitives.
+- `frontend/src/services/api.ts`: centralized HTTP client, API types, and all-page fetch helpers.
+- `frontend/src/utils/`: shared formatting and claim-status/page constants.
+- `frontend/src/test/`: shared jsdom test setup.
+
+Feature pages own their loading and mutation state, but reusable presentation and API communication remain separate. No new backend endpoint is needed for dashboard status totals; the dashboard requests one record per status and reads the paginated `total` metadata.
+
+Frontend tests use Vitest, React Testing Library, jest-dom, and jsdom. The test environment mocks fetch/API modules and does not require the real backend or internet access.
+
+Demo monetary values are displayed in EUR with two decimal places through a shared `Intl.NumberFormat` utility. Backend database values and calculations are unchanged.
+
+Responsive conventions:
+
+- Desktop uses the fixed navigation sidebar; tablet/mobile uses a keyboard-operable overlay sidebar.
+- Data tables become labeled record cards at narrow widths.
+- Form grids collapse to one column on mobile and actions become full-width.
+- Dialogs remain scrollable within the viewport and close with Escape.
+- Inputs have visible labels and focus indicators; status text accompanies status colour.
 
 ### Backend
 

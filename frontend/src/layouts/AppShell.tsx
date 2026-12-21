@@ -1,0 +1,141 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { Icon, type IconName } from "../components/ui/Icon";
+
+export type AppView = "overview" | "policyholders" | "policies" | "claims";
+
+interface AppShellProps {
+  activeView: AppView;
+  connectionStatus: "checking" | "connected" | "disconnected";
+  connectionError: string | null;
+  onNavigate: (view: AppView) => void;
+  onCheckConnection: () => void;
+  children: ReactNode;
+}
+
+const navigation: {
+  view: AppView;
+  label: string;
+  icon: IconName;
+}[] = [
+  { view: "overview", label: "Overview", icon: "overview" },
+  { view: "policyholders", label: "Policyholders", icon: "policyholders" },
+  { view: "policies", label: "Insurance policies", icon: "policies" },
+  { view: "claims", label: "Claims", icon: "claims" },
+];
+
+const viewTitles: Record<AppView, { eyebrow: string; title: string }> = {
+  overview: { eyebrow: "Claims operations", title: "Operations overview" },
+  policyholders: { eyebrow: "Customer records", title: "Policyholders" },
+  policies: { eyebrow: "Coverage records", title: "Insurance policies" },
+  claims: { eyebrow: "Claim workflow", title: "Claims" },
+};
+
+export function AppShell({
+  activeView,
+  connectionStatus,
+  connectionError,
+  onNavigate,
+  onCheckConnection,
+  children,
+}: AppShellProps) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setSidebarOpen(false);
+    }
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, []);
+
+  function navigate(view: AppView) {
+    onNavigate(view);
+    setSidebarOpen(false);
+  }
+
+  return (
+    <div className="app-shell">
+      <button
+        type="button"
+        className={`sidebar-overlay${sidebarOpen ? " is-visible" : ""}`}
+        aria-label="Close navigation"
+        tabIndex={sidebarOpen ? 0 : -1}
+        onClick={() => setSidebarOpen(false)}
+      />
+
+      <aside
+        id="primary-sidebar"
+        className={`sidebar${sidebarOpen ? " is-open" : ""}`}
+      >
+        <div className="brand">
+          <div className="brand-mark">CD</div>
+          <div>
+            <strong>ClaimDesk</strong>
+            <span>Claims management</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary navigation">
+          <span className="nav-label">Workspace</span>
+          {navigation.map(({ view, label, icon }) => (
+            <button
+              key={view}
+              type="button"
+              className={`nav-item${activeView === view ? " active" : ""}`}
+              onClick={() => navigate(view)}
+              aria-current={activeView === view ? "page" : undefined}
+            >
+              <Icon name={icon} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-footer">
+          <span className="sidebar-footer-label">Local workspace</span>
+          <strong>Development data</strong>
+          <span>Fictional records only</span>
+        </div>
+      </aside>
+
+      <div className="workspace">
+        <header className="app-header">
+          <button
+            type="button"
+            className="menu-button"
+            aria-label="Open navigation"
+            aria-controls="primary-sidebar"
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen(true)}
+          >
+            <span />
+            <span />
+            <span />
+          </button>
+          <div>
+            <span className="header-eyebrow">
+              {viewTitles[activeView].eyebrow}
+            </span>
+            <h1>{viewTitles[activeView].title}</h1>
+          </div>
+          <div className="header-actions">
+            <button
+              type="button"
+              className={`connection-pill ${connectionStatus}`}
+              onClick={onCheckConnection}
+              title={connectionError ?? "Check backend connection"}
+            >
+              <span className="connection-dot" />
+              {connectionStatus === "checking" && "Checking"}
+              {connectionStatus === "connected" && "API connected"}
+              {connectionStatus === "disconnected" && "API unavailable"}
+            </button>
+          </div>
+        </header>
+
+        <main className="main-content">{children}</main>
+      </div>
+    </div>
+  );
+}

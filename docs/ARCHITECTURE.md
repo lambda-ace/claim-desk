@@ -8,7 +8,7 @@ This document describes the current baseline and the intended high-level structu
 
 ## 2. Current implementation status
 
-The implemented baseline consists of M001, M002, M003, M004, and M004.1:
+The implemented baseline consists of M001, M002, M003, M004, M004.1, and M005:
 
 - **Backend:** A FastAPI application exposes `GET /health`, which returns `{"status": "ok"}`.
 - **Frontend:** A responsive React + TypeScript + Vite application provides a navigation shell, policyholder and policy management, claims intake and review, filtering, pagination, loading/error states, and backend connection status.
@@ -18,10 +18,10 @@ The implemented baseline consists of M001, M002, M003, M004, and M004.1:
 - **M003 API:** Versioned policyholder, insurance policy, and claim routers expose create, retrieve, list, filter, pagination, and permitted claim PATCH operations.
 - **M004 frontend:** The browser interface consumes the implemented API only. It creates policyholders and policies, registers claims, filters and paginates records, retrieves claim details, and edits only the incident date and claimed amount allowed by the PATCH endpoint.
 - **M004.1 frontend quality:** The browser interface is organized into routing, layout, feature, reusable UI, utility, and service modules. The dashboard uses existing status-filtered API requests for claim totals, frontend tests run without a real backend or internet access, monetary display is centralized in EUR formatting, and the implementation includes the responsive and keyboard behavior described below.
+- **M005 claim workflow:** The backend centrally enforces the claim-status transition matrix and records initial/subsequent status history in the same database transaction as the claim/status change. Claim responses expose backend-derived permitted next statuses, history is paginated and chronologically ordered, and the frontend displays a timeline and transition controls without duplicating transition rules.
 
 The following functionality is planned but not implemented:
 
-- Claim status transitions and status-history recording.
 - Reimbursement functionality.
 - Authentication and authorization.
 
@@ -92,6 +92,8 @@ The M003 backend uses these module boundaries:
 - `backend/app/services/`: database operations and business rules.
 - `backend/app/models/`: SQLModel table models and relationships.
 - `backend/app/database.py`: engine creation, foreign-key setup, schema creation, and session injection.
+
+M005 keeps transition rules and transactional status/history operations in the claim service. The claim router remains responsible for HTTP request/response concerns, and the frontend obtains permitted next statuses from claim responses.
 
 ### Database
 

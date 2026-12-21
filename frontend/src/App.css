@@ -858,6 +858,80 @@ td strong {
   border-top: 1px solid var(--line);
 }
 
+.status-form {
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+}
+
+.status-form-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.status-form-controls .field {
+  flex: 1;
+}
+
+.activity-section {
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 12px;
+  padding-bottom: 18px;
+}
+
+.timeline li:not(:last-child)::after {
+  position: absolute;
+  top: 16px;
+  bottom: 0;
+  left: 8px;
+  width: 1px;
+  background: var(--line);
+  content: "";
+}
+
+.timeline-marker {
+  position: relative;
+  z-index: 1;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.timeline li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.timeline strong {
+  color: var(--ink);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.timeline span,
+.timeline time {
+  color: var(--muted);
+  font-size: 11px;
+}
+
 .form-section-heading h3 {
   margin: 0 0 6px;
   color: var(--ink);
@@ -1121,5 +1195,10 @@ td strong {
 
   .status-grid {
     grid-template-columns: 1fr;
+  }
+
+  .status-form-controls {
+    align-items: stretch;
+    flex-direction: column;
   }
 }

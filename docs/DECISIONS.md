@@ -154,6 +154,14 @@ This document records the current project decisions and important deferred choic
 
 **Rationale:** This keeps components focused and maintainable without introducing unnecessary abstractions. Responsive behavior uses a fixed desktop sidebar, overlay navigation below tablet width, labeled mobile table records, one-column mobile forms, and visible keyboard focus.
 
+## D019 — Enforce claim transitions centrally and record history atomically
+
+**Status:** Accepted
+
+**Decision:** Keep the claim transition matrix and transition validation in the backend claim service. Use the same database transaction for a claim status update and its history insertion, and expose backend-derived permitted next statuses in claim responses.
+
+**Rationale:** The backend remains the authority for workflow rules. A conditional status update prevents stale requests from creating inconsistent history, while atomic persistence ensures the claim status and its history event cannot be partially committed. The frontend consumes permitted statuses and displays history without maintaining an independent copy of the workflow matrix.
+
 ---
 
 ## Updating this log

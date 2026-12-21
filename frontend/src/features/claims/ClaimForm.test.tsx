@@ -49,6 +49,7 @@ describe("ClaimForm", () => {
       incident_date: "2025-06-15",
       claimed_amount: "1250.00",
       status: "submitted",
+      allowed_next_statuses: ["under_review"],
       created_at: "2025-06-15T10:30:00Z",
       updated_at: "2025-06-15T10:30:00Z",
     });

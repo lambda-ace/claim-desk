@@ -6,20 +6,20 @@ The project emphasizes clean architecture, reliable data management, and practic
 
 ## Project status
 
-M001, M002, M003, M004, and M004.1 are complete:
+M001, M002, M003, M004, M004.1, and M005 are complete:
 
 - M001 established the FastAPI backend and React frontend, including a working `GET /health` request from the frontend and a displayed backend connection status.
 - M002 added the SQLModel database layer, automatic SQLite initialization at FastAPI startup, and four implemented entities: policyholder, insurance policy, claim, and claim-status history.
 - M003 added versioned REST endpoints for policyholders, insurance policies, and claims, including pagination, filtering, validation, and claim PATCH updates.
 - M004 added a responsive React frontend for viewing and creating policyholders, policies, and claims, filtering records, paginating lists, and editing permitted claim fields.
 - M004.1 separated the frontend into routing, layout, feature, reusable UI, utility, and service modules; added a claims-by-status dashboard overview; introduced deterministic Vitest/React Testing Library coverage; centralized EUR display formatting; and improved responsive and keyboard behavior.
+- M005 added backend-enforced claim-status transitions, atomic initial and subsequent status-history recording, paginated history retrieval, backend-derived permitted next statuses, and a frontend claim activity timeline with status controls.
 - The FastAPI backend exposes `GET /health` and returns `{"status": "ok"}`.
 - FastAPI provides interactive API documentation at `/docs`.
 - The backend permits local frontend requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
 
 The following functionality is not yet implemented:
 
-- Claim status transitions and status-history recording.
 - Reimbursement functionality.
 - Authentication and authorization.
 
@@ -167,7 +167,7 @@ Implemented API areas:
 | System | `GET /health` |
 | Policyholders | `POST /api/v1/policyholders`, `GET /api/v1/policyholders`, `GET /api/v1/policyholders/{policyholder_id}` |
 | Policies | `POST /api/v1/policies`, `GET /api/v1/policies`, `GET /api/v1/policies/{policy_id}` |
-| Claims | `POST /api/v1/claims`, `GET /api/v1/claims`, `GET /api/v1/claims/{claim_id}`, `PATCH /api/v1/claims/{claim_id}` |
+| Claims | `POST /api/v1/claims`, `GET /api/v1/claims`, `GET /api/v1/claims/{claim_id}`, `PATCH /api/v1/claims/{claim_id}`, `POST /api/v1/claims/{claim_id}/transitions`, `GET /api/v1/claims/{claim_id}/history` |
 
 See [docs/API.md](docs/API.md) for API conventions and the current implementation status.
 

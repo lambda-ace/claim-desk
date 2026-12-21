@@ -6,12 +6,17 @@ from app.schemas import (
     ClaimCreate,
     ClaimPatch,
     ClaimRead,
+    ClaimStatusHistoryRead,
+    ClaimTransition,
     PaginatedResponse,
 )
 from app.services import (
+    claim_to_read,
     create_claim,
     get_claim,
+    list_claim_history,
     list_claims,
+    transition_claim,
     update_claim,
 )
 from fastapi import APIRouter, Depends, Query
@@ -26,7 +31,7 @@ def create_claim_endpoint(
     session: Annotated[Session, Depends(get_session)],
 ) -> ClaimRead:
     claim = create_claim(session, payload)
-    return ClaimRead.model_validate(claim)
+    return claim_to_read(claim)
 
 
 @router.get("", response_model=PaginatedResponse[ClaimRead])
@@ -45,7 +50,7 @@ def list_claims_endpoint(
         status,
     )
     return PaginatedResponse(
-        items=[ClaimRead.model_validate(item) for item in items],
+        items=[claim_to_read(item) for item in items],
         total=total,
         offset=offset,
         limit=limit,
@@ -58,7 +63,7 @@ def get_claim_endpoint(
     session: Annotated[Session, Depends(get_session)],
 ) -> ClaimRead:
     claim = get_claim(session, claim_id)
-    return ClaimRead.model_validate(claim)
+    return claim_to_read(claim)
 
 
 @router.patch("/{claim_id}", response_model=ClaimRead)
@@ -68,4 +73,33 @@ def update_claim_endpoint(
     session: Annotated[Session, Depends(get_session)],
 ) -> ClaimRead:
     claim = update_claim(session, claim_id, payload)
-    return ClaimRead.model_validate(claim)
+    return claim_to_read(claim)
+
+
+@router.post("/{claim_id}/transitions", response_model=ClaimRead)
+def transition_claim_endpoint(
+    claim_id: int,
+    payload: ClaimTransition,
+    session: Annotated[Session, Depends(get_session)],
+) -> ClaimRead:
+    claim = transition_claim(session, claim_id, payload.new_status)
+    return claim_to_read(claim)
+
+
+@router.get(
+    "/{claim_id}/history",
+    response_model=PaginatedResponse[ClaimStatusHistoryRead],
+)
+def list_claim_history_endpoint(
+    claim_id: int,
+    session: Annotated[Session, Depends(get_session)],
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> PaginatedResponse[ClaimStatusHistoryRead]:
+    items, total = list_claim_history(session, claim_id, offset, limit)
+    return PaginatedResponse(
+        items=[ClaimStatusHistoryRead.model_validate(item) for item in items],
+        total=total,
+        offset=offset,
+        limit=limit,
+    )

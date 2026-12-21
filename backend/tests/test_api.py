@@ -1,5 +1,5 @@
 import pytest
-from app.models import Claim, ClaimStatus
+from app.models import Claim, ClaimStatus, ClaimStatusHistory
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -205,10 +205,22 @@ def test_claim_create_defaults_to_submitted_and_get(
     claim = create_claim(api_client, int(policy["id"]), "CLM-100")
 
     assert claim["status"] == "submitted"
+    assert claim["allowed_next_statuses"] == ["under_review"]
 
     response = api_client.get(f"/api/v1/claims/{claim['id']}")
     assert response.status_code == 200
     assert response.json() == claim
+
+    history = api_client.get(f"/api/v1/claims/{claim['id']}/history")
+    assert history.status_code == 200
+    assert history.json()["total"] == 1
+    assert history.json()["items"] == [
+        {
+            "previous_status": None,
+            "new_status": "submitted",
+            "changed_at": claim["created_at"],
+        }
+    ]
 
 
 def test_claim_list_filters_by_policy_and_status(
@@ -351,6 +363,155 @@ def test_claim_patch_not_found(api_client: TestClient) -> None:
         json={"claimed_amount": "100.00"},
     )
     assert response.status_code == 404
+
+
+def test_claim_transition_updates_status_and_history(
+    api_client: TestClient,
+) -> None:
+    holder = create_policyholder(api_client, "Transition Holder")
+    policy = create_policy(api_client, int(holder["id"]), "POL-TRANSITION")
+    claim = create_claim(api_client, int(policy["id"]), "CLM-TRANSITION")
+
+    response = api_client.post(
+        f"/api/v1/claims/{claim['id']}/transitions",
+        json={"new_status": "under_review"},
+    )
+    assert response.status_code == 200
+    transitioned = response.json()
+    assert transitioned["status"] == "under_review"
+    assert transitioned["allowed_next_statuses"] == [
+        "approved",
+        "rejected",
+    ]
+    assert transitioned["updated_at"] != claim["updated_at"]
+
+    history = api_client.get(f"/api/v1/claims/{claim['id']}/history")
+    assert history.status_code == 200
+    assert history.json()["total"] == 2
+    assert history.json()["items"][0] == {
+        "previous_status": None,
+        "new_status": "submitted",
+        "changed_at": claim["created_at"],
+    }
+    assert history.json()["items"][1]["previous_status"] == "submitted"
+    assert history.json()["items"][1]["new_status"] == "under_review"
+
+    repeated = api_client.post(
+        f"/api/v1/claims/{claim['id']}/transitions",
+        json={"new_status": "under_review"},
+    )
+    assert repeated.status_code == 409
+    history = api_client.get(f"/api/v1/claims/{claim['id']}/history")
+    assert history.json()["total"] == 2
+
+
+def test_claim_transition_rejects_invalid_and_forbidden_values(
+    api_client: TestClient,
+) -> None:
+    holder = create_policyholder(api_client, "Transition Error Holder")
+    policy = create_policy(
+        api_client,
+        int(holder["id"]),
+        "POL-TRANSITION-ERROR",
+    )
+    claim = create_claim(
+        api_client,
+        int(policy["id"]),
+        "CLM-TRANSITION-ERROR",
+    )
+    url = f"/api/v1/claims/{claim['id']}/transitions"
+
+    assert api_client.post(url, json={"new_status": "unknown"}).status_code == 422
+    assert api_client.post(url, json={"new_status": "submitted"}).status_code == 409
+    assert api_client.post(url, json={"new_status": "approved"}).status_code == 409
+
+    history = api_client.get(f"/api/v1/claims/{claim['id']}/history")
+    assert history.json()["total"] == 1
+
+    missing = api_client.post(
+        "/api/v1/claims/999/transitions",
+        json={"new_status": "under_review"},
+    )
+    assert missing.status_code == 404
+
+
+def test_claim_history_pagination_is_chronological(
+    api_client: TestClient,
+) -> None:
+    holder = create_policyholder(api_client, "History Holder")
+    policy = create_policy(api_client, int(holder["id"]), "POL-HISTORY")
+    claim = create_claim(api_client, int(policy["id"]), "CLM-HISTORY")
+    url = f"/api/v1/claims/{claim['id']}"
+
+    for new_status in ["under_review", "approved", "closed"]:
+        response = api_client.post(
+            f"{url}/transitions",
+            json={"new_status": new_status},
+        )
+        assert response.status_code == 200
+
+    response = api_client.get(
+        f"{url}/history",
+        params={"offset": 1, "limit": 2},
+    )
+    assert response.status_code == 200
+    page = response.json()
+    assert page["total"] == 4
+    assert page["offset"] == 1
+    assert page["limit"] == 2
+    assert [item["new_status"] for item in page["items"]] == [
+        "under_review",
+        "approved",
+    ]
+
+
+def test_claim_transition_rejected_path_is_terminal(
+    api_client: TestClient,
+) -> None:
+    holder = create_policyholder(api_client, "Rejected Holder")
+    policy = create_policy(api_client, int(holder["id"]), "POL-REJECTED")
+    claim = create_claim(api_client, int(policy["id"]), "CLM-REJECTED")
+    url = f"/api/v1/claims/{claim['id']}/transitions"
+
+    for new_status in ["under_review", "rejected", "closed"]:
+        response = api_client.post(url, json={"new_status": new_status})
+        assert response.status_code == 200
+
+    closed = api_client.get(f"/api/v1/claims/{claim['id']}")
+    assert closed.json()["status"] == "closed"
+    assert closed.json()["allowed_next_statuses"] == []
+    assert api_client.post(url, json={"new_status": "under_review"}).status_code == 409
+
+
+def test_old_claim_transition_records_actual_previous_status(
+    api_client: TestClient,
+    session: Session,
+) -> None:
+    holder = create_policyholder(api_client, "Older Claim Holder")
+    policy = create_policy(api_client, int(holder["id"]), "POL-OLDER")
+    claim = create_claim(api_client, int(policy["id"]), "CLM-OLDER")
+
+    persisted_history = session.exec(
+        select(ClaimStatusHistory).where(ClaimStatusHistory.claim_id == claim["id"])
+    ).all()
+    for history in persisted_history:
+        session.delete(history)
+    session.commit()
+
+    response = api_client.post(
+        f"/api/v1/claims/{claim['id']}/transitions",
+        json={"new_status": "under_review"},
+    )
+    assert response.status_code == 200
+
+    history = api_client.get(f"/api/v1/claims/{claim['id']}/history")
+    assert history.json()["items"] == [
+        {
+            "previous_status": "submitted",
+            "new_status": "under_review",
+            "changed_at": response.json()["updated_at"],
+        }
+    ]
 
 
 @pytest.mark.parametrize("amount", ["0", "-1", "0.001"])

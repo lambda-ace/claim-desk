@@ -37,8 +37,15 @@ export interface Claim {
   incident_date: string;
   claimed_amount: string;
   status: ClaimStatus;
+  allowed_next_statuses: ClaimStatus[];
   created_at: string;
   updated_at: string;
+}
+
+export interface ClaimStatusHistory {
+  previous_status: ClaimStatus | null;
+  new_status: ClaimStatus;
+  changed_at: string;
 }
 
 export interface PaginatedResponse<T> {
@@ -71,6 +78,10 @@ export interface ClaimCreatePayload {
 export interface ClaimPatchPayload {
   incident_date?: string;
   claimed_amount?: string;
+}
+
+export interface ClaimTransitionPayload {
+  new_status: ClaimStatus;
 }
 
 export interface ListParams {
@@ -259,4 +270,43 @@ export async function updateClaim(
     method: "PATCH",
     body: JSON.stringify(payload),
   });
+}
+
+export async function transitionClaim(
+  claimId: number,
+  payload: ClaimTransitionPayload,
+): Promise<Claim> {
+  return requestJson<Claim>(
+    `/api/v1/claims/${claimId}/transitions`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function listClaimHistory(
+  claimId: number,
+  params: ListParams = {},
+): Promise<PaginatedResponse<ClaimStatusHistory>> {
+  return requestJson<PaginatedResponse<ClaimStatusHistory>>(
+    `/api/v1/claims/${claimId}/history${buildQuery(params)}`,
+  );
+}
+
+export async function fetchAllClaimHistory(
+  claimId: number,
+): Promise<ClaimStatusHistory[]> {
+  const history: ClaimStatusHistory[] = [];
+  let offset = 0;
+
+  while (true) {
+    const page = await listClaimHistory(claimId, { offset, limit: 100 });
+    history.push(...page.items);
+    offset += page.items.length;
+
+    if (page.items.length === 0 || offset >= page.total) {
+      return history;
+    }
+  }
 }

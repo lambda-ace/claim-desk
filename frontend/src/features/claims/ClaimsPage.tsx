@@ -92,7 +92,6 @@ export function ClaimsPage() {
   }
 
   function handleUpdated() {
-    setSelectedClaimId(null);
     setReloadKey((key) => key + 1);
   }
 

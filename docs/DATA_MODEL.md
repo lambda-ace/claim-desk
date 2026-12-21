@@ -6,6 +6,8 @@ This document describes the initial persistent data model implemented in Milesto
 
 Milestone 003 uses these existing entities and constraints without changing the database schema. The API creates policyholders, policies, and claims; policy associations and unique identifiers are enforced by the existing foreign keys and unique constraints.
 
+Milestone 005 uses the existing ClaimStatusHistory table without schema changes. Claim creation writes an initial history entry, and every permitted status transition writes one history entry in the same transaction as the claim status update.
+
 The backend currently defines four SQLModel table models:
 
 | Entity | Purpose | Status |
@@ -82,6 +84,8 @@ The `policy` relationship resolves the associated insurance policy. The `status_
 
 The `claim` relationship resolves the associated claim.
 
+History entries are ordered by `changed_at` and then `id` for deterministic chronological retrieval. Initial entries have a null `previous_status`; older claims without history remain valid and are not assigned fabricated events.
+
 ## 4. Claim statuses
 
 The centrally defined status values are:
@@ -94,6 +98,14 @@ The centrally defined status values are:
 
 The initial claim status is `submitted`.
 
+The backend transition matrix permits:
+
+- `submitted` → `under_review`
+- `under_review` → `approved` or `rejected`
+- `approved` → `closed`
+- `rejected` → `closed`
+- `closed` → no further transitions
+
 ## 5. Database behavior
 
 - SQLModel metadata creates the four tables during FastAPI lifespan startup.
@@ -102,6 +114,9 @@ The initial claim status is `submitted`.
 - Unique constraints reject duplicate policy numbers and claim numbers.
 - Positive check constraints reject zero or negative coverage limits and claimed amounts.
 - Foreign keys prevent orphaned policies, claims, and status-history records.
+- Claim creation and initial-history insertion commit together.
+- Status updates and subsequent-history insertion commit together.
+- Conditional status updates prevent stale requests from creating inconsistent history.
 - Schema migrations are deferred; a migration framework will be needed before production schema changes.
 
 ## 6. Planned model work

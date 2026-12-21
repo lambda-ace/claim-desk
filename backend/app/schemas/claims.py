@@ -63,3 +63,18 @@ class ClaimRead(BaseModel):
     status: ClaimStatus
     created_at: datetime
     updated_at: datetime
+    allowed_next_statuses: list[ClaimStatus] = Field(default_factory=list)
+
+
+class ClaimTransition(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    new_status: ClaimStatus
+
+
+class ClaimStatusHistoryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    previous_status: ClaimStatus | None
+    new_status: ClaimStatus
+    changed_at: datetime

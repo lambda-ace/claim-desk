@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, checkApiHealth, listClaims } from "./api";
+import {
+  ApiError,
+  checkApiHealth,
+  listClaimHistory,
+  listClaims,
+  transitionClaim,
+} from "./api";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -43,5 +49,43 @@ describe("API client", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(checkApiHealth()).rejects.toThrow("Network failure");
+  });
+
+  it("calls claim transition and history endpoints", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({ status: "under_review" }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          items: [],
+          total: 0,
+          offset: 1,
+          limit: 2,
+        }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await transitionClaim(1, { new_status: "under_review" });
+    await listClaimHistory(1, { offset: 1, limit: 2 });
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "http://127.0.0.1:8000/api/v1/claims/1/transitions",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ new_status: "under_review" }),
+      }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "http://127.0.0.1:8000/api/v1/claims/1/history?offset=1&limit=2",
+      expect.objectContaining({ headers: expect.any(Object) }),
+    );
   });
 });

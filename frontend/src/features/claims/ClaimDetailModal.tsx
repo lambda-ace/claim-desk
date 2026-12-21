@@ -6,8 +6,19 @@ import {
 } from "../../components/ui/Feedback";
 import { Icon } from "../../components/ui/Icon";
 import { StatusBadge } from "../../components/ui/StatusBadge";
-import { getClaim, updateClaim, type Claim } from "../../services/api";
-import { formatDateTime, getErrorMessage } from "../../utils/format";
+import {
+  fetchAllClaimHistory,
+  getClaim,
+  transitionClaim,
+  updateClaim,
+  type Claim,
+  type ClaimStatusHistory,
+} from "../../services/api";
+import {
+  formatDateTime,
+  getErrorMessage,
+  statusLabel,
+} from "../../utils/format";
 
 interface ClaimDetailModalProps {
   claimId: number;
@@ -21,7 +32,9 @@ export function ClaimDetailModal({
   onUpdated,
 }: ClaimDetailModalProps) {
   const [claim, setClaim] = useState<Claim | null>(null);
+  const [history, setHistory] = useState<ClaimStatusHistory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -42,12 +55,21 @@ export function ClaimDetailModal({
 
     async function load() {
       try {
-        const result = await getClaim(claimId);
-        if (!cancelled) setClaim(result);
+        const [result, historyResult] = await Promise.all([
+          getClaim(claimId),
+          fetchAllClaimHistory(claimId),
+        ]);
+        if (!cancelled) {
+          setClaim(result);
+          setHistory(historyResult);
+        }
       } catch (loadError) {
         if (!cancelled) setError(getErrorMessage(loadError));
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setHistoryLoading(false);
+        }
       }
     }
 
@@ -66,13 +88,41 @@ export function ClaimDetailModal({
     setError(null);
 
     try {
-      await updateClaim(claimId, {
+      const updated = await updateClaim(claimId, {
         incident_date: String(formData.get("incident_date") ?? ""),
         claimed_amount: String(formData.get("claimed_amount") ?? "").trim(),
       });
+      setClaim(updated);
       onUpdated();
+      onClose();
     } catch (submitError) {
       setError(getErrorMessage(submitError));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleTransition(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const newStatus = String(formData.get("new_status") ?? "");
+
+    if (!newStatus) return;
+
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const updated = await transitionClaim(claimId, {
+        new_status: newStatus as Claim["status"],
+      });
+      const historyResult = await fetchAllClaimHistory(claimId);
+      setClaim(updated);
+      setHistory(historyResult);
+      onUpdated();
+    } catch (transitionError) {
+      setError(getErrorMessage(transitionError));
     } finally {
       setSubmitting(false);
     }
@@ -123,6 +173,88 @@ export function ClaimDetailModal({
                 value={formatDateTime(claim.created_at)}
               />
             </div>
+
+            <form
+              className="status-form"
+              onSubmit={(event) => void handleTransition(event)}
+            >
+              <div className="form-section-heading">
+                <h3>Claim status</h3>
+                <p>
+                  Permitted next statuses are provided by the backend.
+                </p>
+              </div>
+              <div className="status-form-controls">
+                <label className="field">
+                  <span>Next status</span>
+                  <select
+                    key={claim.status}
+                    name="new_status"
+                    disabled={
+                      submitting || claim.allowed_next_statuses.length === 0
+                    }
+                    defaultValue={claim.allowed_next_statuses[0] ?? ""}
+                  >
+                    {claim.allowed_next_statuses.length === 0 ? (
+                      <option value="">No further transitions</option>
+                    ) : (
+                      claim.allowed_next_statuses.map((status) => (
+                        <option key={status} value={status}>
+                          {statusLabel(status)}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </label>
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={
+                    submitting || claim.allowed_next_statuses.length === 0
+                  }
+                >
+                  {submitting ? "Updating…" : "Update status"}
+                </button>
+              </div>
+            </form>
+
+            <section className="activity-section">
+              <div className="form-section-heading">
+                <h3>Activity timeline</h3>
+                <p>Recorded claim-status changes, oldest first.</p>
+              </div>
+              {historyLoading ? (
+                <LoadingState label="Loading claim activity…" />
+              ) : history.length === 0 ? (
+                <EmptyState
+                  title="No activity recorded"
+                  description="This claim has no recorded status history."
+                />
+              ) : (
+                <ol className="timeline">
+                  {history.map((entry, index) => (
+                    <li key={`${entry.changed_at}-${index}`}>
+                      <span className="timeline-marker" aria-hidden="true" />
+                      <div>
+                        <strong>
+                          {entry.previous_status === null
+                            ? "Claim submitted"
+                            : `${statusLabel(entry.previous_status)} → ${statusLabel(entry.new_status)}`}
+                        </strong>
+                        <span>
+                          {entry.previous_status === null
+                            ? "Initial submission"
+                            : "Status changed"}
+                        </span>
+                        <time dateTime={entry.changed_at}>
+                          {formatDateTime(entry.changed_at)}
+                        </time>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
 
             <form
               className="edit-form"

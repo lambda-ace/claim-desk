@@ -243,10 +243,13 @@ Creates a claim associated with an existing insurance policy.
   "incident_date": "2025-06-15",
   "claimed_amount": "1250.00",
   "status": "submitted",
+  "allowed_next_statuses": ["under_review"],
   "created_at": "2025-06-15T10:30:00Z",
   "updated_at": "2025-06-15T10:30:00Z"
 }
 ```
+
+`allowed_next_statuses` is computed by the backend from the current status. It is not a stored database field and must not be treated as a client-maintained workflow rule.
 
 **Errors:** `404` when the policy does not exist; `409` when the claim number already exists; `422` for invalid input.
 
@@ -296,7 +299,52 @@ Only `incident_date` and `claimed_amount` may be changed. Attempts to change `cl
 
 **Errors:** `404` when the claim does not exist; `422` for an empty request, null values, forbidden fields, unknown fields, or invalid monetary/date values.
 
-Claim status transitions and status-history recording are not implemented in M003.
+The ordinary PATCH endpoint remains restricted to `incident_date` and `claimed_amount`; status changes are only accepted through the transition endpoint.
+
+### `POST /api/v1/claims/{claim_id}/transitions`
+
+Requests a controlled claim-status transition.
+
+**Request schema**
+
+```json
+{
+  "new_status": "under_review"
+}
+```
+
+The requested status must be a known claim status. The transition must be permitted by the backend matrix; a known but forbidden or redundant transition returns `409 Conflict`.
+
+**Success:** `200 OK` with the updated claim response schema, including the new `status` and derived `allowed_next_statuses`.
+
+**Errors:** `404` when the claim does not exist; `409` for a forbidden transition or stale concurrent status; `422` for malformed or unknown status values.
+
+### `GET /api/v1/claims/{claim_id}/history`
+
+Retrieves status-history entries for one claim.
+
+**Query parameters:** `offset`, `limit`.
+
+**Success:** `200 OK`
+
+```json
+{
+  "items": [
+    {
+      "previous_status": null,
+      "new_status": "submitted",
+      "changed_at": "2025-06-15T10:30:00Z"
+    }
+  ],
+  "total": 1,
+  "offset": 0,
+  "limit": 20
+}
+```
+
+Entries are ordered oldest first by `changed_at`, with `id` as the deterministic tie-breaker. A claim with no history returns an empty `items` list. Existing claims created before M005 are not assigned fabricated history.
+
+**Errors:** `404` when the claim does not exist; `422` for invalid pagination.
 
 ## 9. Interactive documentation
 

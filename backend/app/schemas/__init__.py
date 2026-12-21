@@ -2,6 +2,8 @@ from app.schemas.claims import (
     ClaimCreate,
     ClaimPatch,
     ClaimRead,
+    ClaimStatusHistoryRead,
+    ClaimTransition,
 )
 from app.schemas.pagination import (
     PaginatedResponse,
@@ -19,6 +21,8 @@ __all__ = [
     "ClaimCreate",
     "ClaimPatch",
     "ClaimRead",
+    "ClaimStatusHistoryRead",
+    "ClaimTransition",
     "InsurancePolicyCreate",
     "InsurancePolicyRead",
     "PaginatedResponse",

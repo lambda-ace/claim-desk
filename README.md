@@ -6,15 +6,19 @@ The project emphasizes clean architecture, reliable data management, and practic
 
 ## Project status
 
-The repository is at an initial setup stage:
+M001 and M002 are complete:
 
+- M001 established the FastAPI backend and React frontend, including a working `GET /health` request from the frontend and a displayed backend connection status.
+- M002 added the SQLModel database layer, automatic SQLite initialization at FastAPI startup, and four implemented entities: policyholder, insurance policy, claim, and claim-status history.
 - The FastAPI backend exposes `GET /health` and returns `{"status": "ok"}`.
 - FastAPI provides interactive API documentation at `/docs`.
-- The React + TypeScript + Vite frontend has been scaffolded.
 - The backend permits local frontend requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
-- SQLModel defines the initial policyholder, insurance policy, claim, and claim-status-history schema.
-- SQLite persistence initializes automatically when the FastAPI application starts.
-- Claim-management API endpoints and authentication are not implemented yet.
+
+The following functionality is not yet implemented:
+
+- Claims-management API endpoints.
+- User-facing claims functionality such as claim intake, review, status tracking, and reimbursement records.
+- Authentication and authorization.
 
 The repository documentation clearly separates implemented functionality from planned work.
 

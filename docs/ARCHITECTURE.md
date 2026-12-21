@@ -8,14 +8,19 @@ This document describes the current baseline and the intended high-level structu
 
 ## 2. Current implementation status
 
-The project is at its initial setup stage:
+The implemented baseline consists of M001 and M002:
 
-- **Backend:** A FastAPI application is running and exposes `GET /health`, which returns `{"status": "ok"}`.
-- **Local frontend integration:** The backend permits CORS requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
+- **Backend:** A FastAPI application exposes `GET /health`, which returns `{"status": "ok"}`.
+- **Frontend:** A React + TypeScript + Vite application uses a centralized API client to call `/health`, verifies the response, and displays backend connection status.
+- **Local frontend integration:** The backend permits CORS requests from `http://localhost:5173` and `http://127.0.0.1:5173`, and the frontend-to-backend health-check communication has been verified.
 - **API documentation:** FastAPI generates interactive documentation at `/docs` and the OpenAPI schema at `/openapi.json` while the backend is running.
-- **Frontend:** A React + TypeScript + Vite application has been scaffolded separately. Frontend-to-backend communication is not yet confirmed as implemented.
-- **Database:** SQLModel defines the initial policyholder, insurance policy, claim, and claim-status-history tables. SQLite is the development database, and FastAPI's lifespan initializes the schema at startup.
-- **Authentication and authorization:** Not implemented and not part of the current baseline.
+- **Database:** SQLModel defines four implemented entities: Policyholder, InsurancePolicy, Claim, and ClaimStatusHistory. SQLite is the development database, and FastAPI's lifespan initializes the schema at startup.
+
+The following functionality is planned but not implemented:
+
+- Claims-management API endpoints.
+- User-facing claim intake, review, status tracking, and reimbursement functionality.
+- Authentication and authorization.
 
 Do not describe planned components as implemented until the code exists and has been verified.
 
@@ -32,6 +37,8 @@ Do not describe planned components as implemented until the code exists and has 
 PostgreSQL, Docker, deployment infrastructure, and external AI services are not part of the current implementation baseline.
 
 ## 4. Intended component responsibilities
+
+The following responsibilities describe the target architecture. They are not all implemented in the current baseline.
 
 ### Frontend
 
@@ -77,7 +84,7 @@ The intended flow for a typical frontend operation is:
 6. FastAPI returns a JSON response and an appropriate HTTP status code.
 7. The frontend displays the result.
 
-This describes the target interaction pattern. Only the health-check endpoint is currently confirmed as implemented. Database initialization is implemented separately from HTTP request handling.
+This describes the target interaction pattern. Only the health-check endpoint and frontend-to-backend health-check communication are currently implemented. Database initialization is implemented separately from HTTP request handling.
 
 ## 6. Repository layout
 

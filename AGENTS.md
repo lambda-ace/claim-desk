@@ -23,9 +23,10 @@ Working Rules
 13. Keep the application runnable using the documented local development commands. Avoid introducing Docker, PostgreSQL, authentication, deployment infrastructure, or external AI services unless explicitly requested.
 14. Do not commit changes or push to a remote repository unless the user explicitly asks.
 Current Starting Point
-- The FastAPI application has a GET /health endpoint returning {"status": "ok"}.
+- M001 is complete: the FastAPI application has a working GET /health endpoint returning {"status": "ok"}, and the React + TypeScript + Vite frontend communicates with it through a centralized API client and displays the connection status.
 - FastAPI's interactive API documentation is available at /docs while the backend is running.
-- The frontend is being set up separately with Vite, React, and TypeScript.
+- M002 is complete: the SQLModel database layer initializes SQLite automatically at FastAPI startup and implements four entities: Policyholder, InsurancePolicy, Claim, and ClaimStatusHistory.
+- Claims-management API endpoints and user-facing claims functionality are not yet implemented.
 Completion Report
 When finishing a task, state:
 - What changed.

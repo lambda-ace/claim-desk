@@ -6,12 +6,227 @@ export interface HealthResponse {
   status: string;
 }
 
-export async function checkApiHealth(): Promise<HealthResponse> {
-  const response = await fetch(`${API_BASE_URL}/health`);
+export interface Policyholder {
+  id: number;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  created_at: string;
+}
 
-  if (!response.ok) {
-    throw new Error(`API request failed: ${response.status}`);
+export interface Policy {
+  id: number;
+  policyholder_id: number;
+  policy_number: string;
+  policy_type: string;
+  coverage_limit: string;
+  created_at: string;
+}
+
+export type ClaimStatus =
+  | "submitted"
+  | "under_review"
+  | "approved"
+  | "rejected"
+  | "closed";
+
+export interface Claim {
+  id: number;
+  policy_id: number;
+  claim_number: string;
+  incident_date: string;
+  claimed_amount: string;
+  status: ClaimStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  offset: number;
+  limit: number;
+}
+
+export interface PolicyholderCreatePayload {
+  full_name: string;
+  email?: string;
+  phone?: string;
+}
+
+export interface PolicyCreatePayload {
+  policyholder_id: number;
+  policy_number: string;
+  policy_type: string;
+  coverage_limit: string;
+}
+
+export interface ClaimCreatePayload {
+  policy_id: number;
+  claim_number: string;
+  incident_date: string;
+  claimed_amount: string;
+}
+
+export interface ClaimPatchPayload {
+  incident_date?: string;
+  claimed_amount?: string;
+}
+
+export interface ListParams {
+  offset?: number;
+  limit?: number;
+}
+
+export interface PolicyListParams extends ListParams {
+  policyholder_id?: number;
+}
+
+export interface ClaimListParams extends ListParams {
+  policy_id?: number;
+  status?: ClaimStatus;
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function getErrorDetail(body: unknown): string {
+  if (!isRecord(body) || !("detail" in body)) {
+    return "The API request failed.";
   }
 
-  return (await response.json()) as HealthResponse;
+  const detail = body.detail;
+
+  if (typeof detail === "string") {
+    return detail;
+  }
+
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .filter(isRecord)
+      .map((item) =>
+        typeof item.msg === "string" ? item.msg : "Invalid request data.",
+      );
+
+    if (messages.length > 0) {
+      return messages.join(" ");
+    }
+  }
+
+  return "The API request failed.";
+}
+
+async function requestJson<T>(
+  path: string,
+  options?: RequestInit,
+): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      Accept: "application/json",
+      ...(options?.body ? { "Content-Type": "application/json" } : {}),
+      ...options?.headers,
+    },
+  });
+
+  const body = (await response.json()) as unknown;
+
+  if (!response.ok) {
+    throw new ApiError(getErrorDetail(body), response.status);
+  }
+
+  return body as T;
+}
+
+function buildQuery(params: object): string {
+  const query = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (typeof value === "string" || typeof value === "number") {
+      query.set(key, String(value));
+    }
+  });
+
+  const queryString = query.toString();
+  return queryString ? `?${queryString}` : "";
+}
+
+export async function checkApiHealth(): Promise<HealthResponse> {
+  return requestJson<HealthResponse>("/health");
+}
+
+export async function listPolicyholders(
+  params: ListParams = {},
+): Promise<PaginatedResponse<Policyholder>> {
+  return requestJson<PaginatedResponse<Policyholder>>(
+    `/api/v1/policyholders${buildQuery(params)}`,
+  );
+}
+
+export async function createPolicyholder(
+  payload: PolicyholderCreatePayload,
+): Promise<Policyholder> {
+  return requestJson<Policyholder>("/api/v1/policyholders", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listPolicies(
+  params: PolicyListParams = {},
+): Promise<PaginatedResponse<Policy>> {
+  return requestJson<PaginatedResponse<Policy>>(
+    `/api/v1/policies${buildQuery(params)}`,
+  );
+}
+
+export async function createPolicy(
+  payload: PolicyCreatePayload,
+): Promise<Policy> {
+  return requestJson<Policy>("/api/v1/policies", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listClaims(
+  params: ClaimListParams = {},
+): Promise<PaginatedResponse<Claim>> {
+  return requestJson<PaginatedResponse<Claim>>(
+    `/api/v1/claims${buildQuery(params)}`,
+  );
+}
+
+export async function createClaim(
+  payload: ClaimCreatePayload,
+): Promise<Claim> {
+  return requestJson<Claim>("/api/v1/claims", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getClaim(claimId: number): Promise<Claim> {
+  return requestJson<Claim>(`/api/v1/claims/${claimId}`);
+}
+
+export async function updateClaim(
+  claimId: number,
+  payload: ClaimPatchPayload,
+): Promise<Claim> {
+  return requestJson<Claim>(`/api/v1/claims/${claimId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
 }

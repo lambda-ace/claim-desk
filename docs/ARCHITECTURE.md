@@ -8,18 +8,18 @@ This document describes the current baseline and the intended high-level structu
 
 ## 2. Current implementation status
 
-The implemented baseline consists of M001, M002, and M003:
+The implemented baseline consists of M001, M002, M003, and M004:
 
 - **Backend:** A FastAPI application exposes `GET /health`, which returns `{"status": "ok"}`.
-- **Frontend:** A React + TypeScript + Vite application uses a centralized API client to call `/health`, verifies the response, and displays backend connection status.
+- **Frontend:** A responsive React + TypeScript + Vite application provides a navigation shell, policyholder and policy management, claims intake and review, filtering, pagination, loading/error states, and backend connection status.
 - **Local frontend integration:** The backend permits CORS requests from `http://localhost:5173` and `http://127.0.0.1:5173`, and the frontend-to-backend health-check communication has been verified.
 - **API documentation:** FastAPI generates interactive documentation at `/docs` and the OpenAPI schema at `/openapi.json` while the backend is running.
 - **Database:** SQLModel defines four implemented entities: Policyholder, InsurancePolicy, Claim, and ClaimStatusHistory. SQLite is the development database, and FastAPI's lifespan initializes the schema at startup.
 - **M003 API:** Versioned policyholder, insurance policy, and claim routers expose create, retrieve, list, filter, pagination, and permitted claim PATCH operations.
+- **M004 frontend:** The browser interface consumes the implemented API only. It creates policyholders and policies, registers claims, filters and paginates records, retrieves claim details, and edits only the incident date and claimed amount allowed by the PATCH endpoint.
 
 The following functionality is planned but not implemented:
 
-- User-facing claim intake, review, status tracking, and reimbursement functionality.
 - Claim status transitions and status-history recording.
 - Reimbursement functionality.
 - Authentication and authorization.

@@ -6,18 +6,18 @@ The project emphasizes clean architecture, reliable data management, and practic
 
 ## Project status
 
-M001, M002, and M003 are complete:
+M001, M002, M003, and M004 are complete:
 
 - M001 established the FastAPI backend and React frontend, including a working `GET /health` request from the frontend and a displayed backend connection status.
 - M002 added the SQLModel database layer, automatic SQLite initialization at FastAPI startup, and four implemented entities: policyholder, insurance policy, claim, and claim-status history.
 - M003 added versioned REST endpoints for policyholders, insurance policies, and claims, including pagination, filtering, validation, and claim PATCH updates.
+- M004 added a responsive React frontend for viewing and creating policyholders, policies, and claims, filtering records, paginating lists, and editing permitted claim fields.
 - The FastAPI backend exposes `GET /health` and returns `{"status": "ok"}`.
 - FastAPI provides interactive API documentation at `/docs`.
 - The backend permits local frontend requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
 
 The following functionality is not yet implemented:
 
-- User-facing claims functionality such as claim intake, review, status tracking, and reimbursement records.
 - Claim status transitions and status-history recording.
 - Reimbursement functionality.
 - Authentication and authorization.

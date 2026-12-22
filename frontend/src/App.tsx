@@ -3,6 +3,7 @@ import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { ClaimsPage } from "./features/claims/ClaimsPage";
 import { PoliciesPage } from "./features/policies/PoliciesPage";
 import { PolicyholdersPage } from "./features/policyholders/PolicyholdersPage";
+import { ReimbursementsPage } from "./features/reimbursements/ReimbursementsPage";
 import { AppShell, type AppView } from "./layouts/AppShell";
 import { checkApiHealth } from "./services/api";
 import { getErrorMessage } from "./utils/format";
@@ -70,6 +71,7 @@ function App() {
       {activeView === "policyholders" && <PolicyholdersPage />}
       {activeView === "policies" && <PoliciesPage />}
       {activeView === "claims" && <ClaimsPage />}
+      {activeView === "reimbursements" && <ReimbursementsPage />}
     </AppShell>
   );
 }

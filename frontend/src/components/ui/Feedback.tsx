@@ -8,8 +8,8 @@ interface LoadingStateProps {
 interface PageHeadingProps {
   title: string;
   description: string;
-  actionLabel: string;
-  onAction: () => void;
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 export function PageHeading({
@@ -24,10 +24,12 @@ export function PageHeading({
         <h2>{title}</h2>
         <p>{description}</p>
       </div>
-      <button type="button" className="primary-button" onClick={onAction}>
-        <Icon name="plus" />
-        {actionLabel}
-      </button>
+      {actionLabel && onAction && (
+        <button type="button" className="primary-button" onClick={onAction}>
+          <Icon name="plus" />
+          {actionLabel}
+        </button>
+      )}
     </section>
   );
 }

@@ -242,6 +242,7 @@ Creates a claim associated with an existing insurance policy.
   "claim_number": "CLM-100",
   "incident_date": "2025-06-15",
   "claimed_amount": "1250.00",
+  "approved_amount": null,
   "status": "submitted",
   "allowed_next_statuses": ["under_review"],
   "created_at": "2025-06-15T10:30:00Z",
@@ -317,7 +318,20 @@ The requested status must be a known claim status. The transition must be permit
 
 **Success:** `200 OK` with the updated claim response schema, including the new `status` and derived `allowed_next_statuses`.
 
-**Errors:** `404` when the claim does not exist; `409` for a forbidden transition or stale concurrent status; `422` for malformed or unknown status values.
+For `under_review` → `approved`, the request must include a positive `approved_amount` no greater than `claimed_amount`:
+
+```json
+{
+  "new_status": "approved",
+  "approved_amount": "1000.00"
+}
+```
+
+The approval amount and status/history record are committed together. It is immutable after approval and cannot be changed through PATCH. For all transitions other than approval, `approved_amount` must not be supplied.
+
+An approved claim may transition to `closed` only when the database SUM of reimbursements equals its approved amount. A rejected claim may close directly.
+
+**Errors:** `404` when the claim does not exist; `409` for a forbidden transition, stale concurrent status, missing legacy approval amount, or an approved claim with an outstanding balance; `422` for malformed values or missing approval amount.
 
 ### `GET /api/v1/claims/{claim_id}/history`
 
@@ -333,6 +347,7 @@ Retrieves status-history entries for one claim.
     {
       "previous_status": null,
       "new_status": "submitted",
+      "approved_amount": null,
       "changed_at": "2025-06-15T10:30:00Z"
     }
   ],
@@ -346,14 +361,98 @@ Entries are ordered oldest first by `changed_at`, with `id` as the deterministic
 
 **Errors:** `404` when the claim does not exist; `422` for invalid pagination.
 
-## 9. Interactive documentation
+## 9. Reimbursements
+
+Reimbursements are manually recorded ledger entries. ClaimDesk does not execute transfers or connect to a payment gateway.
+
+### `POST /api/v1/claims/{claim_id}/reimbursements`
+
+Creates a reimbursement for an approved claim with an approved amount.
+
+```json
+{
+  "amount": "500.00",
+  "payment_date": "2026-12-22",
+  "payment_reference": "PAY-2026-001"
+}
+```
+
+- `amount` is positive, has at most two decimal places, and cannot exceed the current outstanding amount.
+- `payment_date` is an ISO date.
+- `payment_reference` is optional, maximum 128 characters, and blank values normalize to null.
+- Duplicate non-empty references within the same claim return `409`.
+
+**Success:** `201 Created`
+
+```json
+{
+  "reimbursement": {
+    "id": 1,
+    "claim_id": 1,
+    "claim_number": "CLM-100",
+    "amount": "500.00",
+    "payment_date": "2026-12-22",
+    "payment_reference": "PAY-2026-001",
+    "created_at": "2026-12-22T20:00:00Z"
+  },
+  "summary": {
+    "claim_id": 1,
+    "approved_amount": "1000.00",
+    "total_reimbursed": "500.00",
+    "remaining_amount": "500.00",
+    "reimbursement_status": "partially_reimbursed"
+  }
+}
+```
+
+**Errors:** `404` for a missing claim; `409` for non-approved status, missing approved amount, duplicate reference, or overpayment; `422` for malformed input.
+
+### `GET /api/v1/claims/{claim_id}/reimbursements`
+
+Lists one claim's reimbursements with `offset` and `limit`. Records are ordered by `payment_date`, then `id`.
+
+**Errors:** `404` for a missing claim; `422` for invalid pagination.
+
+### `GET /api/v1/claims/{claim_id}/reimbursement-summary`
+
+Returns the claim's approved amount, database SUM of reimbursements, remaining amount, and status:
+
+- `not_approved`
+- `not_reimbursed`
+- `partially_reimbursed`
+- `fully_reimbursed`
+
+Claims without an approved amount return `approved_amount` and `remaining_amount` as null with `not_approved`.
+
+### `GET /api/v1/reimbursements`
+
+Lists reimbursement records across claims. Each item includes claim number, amount, payment date, payment reference, and creation timestamp.
+
+### `GET /api/v1/reimbursements/summary`
+
+Returns database-level aggregate financial totals:
+
+```json
+{
+  "total_approved_amount": "3000.00",
+  "total_reimbursed_amount": "1250.00",
+  "total_outstanding_amount": "1750.00",
+  "number_of_claims_awaiting_reimbursement": 1,
+  "number_of_partially_reimbursed_claims": 1,
+  "number_of_fully_reimbursed_claims": 0
+}
+```
+
+Claims without approved amounts do not affect these totals.
+
+## 10. Interactive documentation
 
 With the backend running, open:
 
 - Swagger UI: `http://127.0.0.1:8000/docs`
 - OpenAPI JSON: `http://127.0.0.1:8000/openapi.json`
 
-## 10. Local frontend access
+## 11. Local frontend access
 
 The backend allows browser requests from:
 

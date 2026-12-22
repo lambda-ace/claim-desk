@@ -4,11 +4,13 @@ import { EmptyState, LoadingState } from "../../components/ui/Feedback";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import type { AppView } from "../../layouts/AppShell";
 import {
+  getReimbursementAggregateSummary,
   listClaims,
   listPolicies,
   listPolicyholders,
   type Claim,
   type ClaimStatus,
+  type ReimbursementAggregateSummary,
 } from "../../services/api";
 import { CLAIM_STATUSES } from "../../utils/constants";
 import { formatCurrency, formatDate, getErrorMessage } from "../../utils/format";
@@ -36,6 +38,8 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   const [statusCounts, setStatusCounts] =
     useState<StatusCounts>(EMPTY_STATUS_COUNTS);
   const [recentClaims, setRecentClaims] = useState<Claim[]>([]);
+  const [financialSummary, setFinancialSummary] =
+    useState<ReimbursementAggregateSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,6 +58,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           approved,
           rejected,
           closed,
+          reimbursementSummary,
         ] = await Promise.all([
           listPolicyholders({ limit: 1 }),
           listPolicies({ limit: 1 }),
@@ -64,6 +69,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           listClaims({ limit: 1, status: "approved" }),
           listClaims({ limit: 1, status: "rejected" }),
           listClaims({ limit: 1, status: "closed" }),
+          getReimbursementAggregateSummary(),
         ]);
 
         if (cancelled) return;
@@ -78,6 +84,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           closed: closed.total,
         });
         setRecentClaims(recent.items);
+        setFinancialSummary(reimbursementSummary);
       } catch (loadError) {
         if (!cancelled) setError(getErrorMessage(loadError));
       } finally {
@@ -106,6 +113,62 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           <Icon name="plus" />
           Register claim
         </button>
+      </section>
+
+      <section className="metric-grid" aria-label="Reimbursement totals">
+        <FinancialMetricCard
+          label="Total approved"
+          value={financialSummary?.total_approved_amount ?? null}
+          loading={loading}
+          onClick={() => onNavigate("reimbursements")}
+        />
+        <FinancialMetricCard
+          label="Total reimbursed"
+          value={financialSummary?.total_reimbursed_amount ?? null}
+          loading={loading}
+          onClick={() => onNavigate("reimbursements")}
+        />
+        <FinancialMetricCard
+          label="Outstanding reimbursements"
+          value={financialSummary?.total_outstanding_amount ?? null}
+          loading={loading}
+          onClick={() => onNavigate("reimbursements")}
+        />
+      </section>
+
+      <section className="panel">
+        <div className="panel-header">
+          <div>
+            <h2>Reimbursement status</h2>
+            <p>Claim counts from the aggregate financial endpoint.</p>
+          </div>
+        </div>
+        {loading ? (
+          <LoadingState label="Loading reimbursement totals…" />
+        ) : (
+          <div className="status-grid">
+            <div className="status-card">
+              <span>Awaiting reimbursement</span>
+              <strong>
+                {financialSummary?.number_of_claims_awaiting_reimbursement ??
+                  0}
+              </strong>
+            </div>
+            <div className="status-card">
+              <span>Partially reimbursed</span>
+              <strong>
+                {financialSummary?.number_of_partially_reimbursed_claims ??
+                  0}
+              </strong>
+            </div>
+            <div className="status-card">
+              <span>Fully reimbursed</span>
+              <strong>
+                {financialSummary?.number_of_fully_reimbursed_claims ?? 0}
+              </strong>
+            </div>
+          </div>
+        )}
       </section>
 
       {error && <div className="alert error-alert">{error}</div>}
@@ -221,6 +284,30 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         )}
       </section>
     </div>
+  );
+}
+
+interface FinancialMetricCardProps {
+  label: string;
+  value: string | null;
+  loading: boolean;
+  onClick: () => void;
+}
+
+function FinancialMetricCard({
+  label,
+  value,
+  loading,
+  onClick,
+}: FinancialMetricCardProps) {
+  return (
+    <button type="button" className="metric-card" onClick={onClick}>
+      <span>{label}</span>
+      <strong>{loading ? "—" : value ? formatCurrency(value) : "—"}</strong>
+      <span className="metric-link">
+        Open reimbursements <Icon name="chevron" />
+      </span>
+    </button>
   );
 }
 

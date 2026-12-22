@@ -1,7 +1,8 @@
 import pytest
-from app.models import Claim, ClaimStatus, ClaimStatusHistory
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
+
+from app.models import Claim, ClaimStatus, ClaimStatusHistory
 
 
 def create_policyholder(
@@ -218,6 +219,7 @@ def test_claim_create_defaults_to_submitted_and_get(
         {
             "previous_status": None,
             "new_status": "submitted",
+            "approved_amount": None,
             "changed_at": claim["created_at"],
         }
     ]
@@ -391,6 +393,7 @@ def test_claim_transition_updates_status_and_history(
     assert history.json()["items"][0] == {
         "previous_status": None,
         "new_status": "submitted",
+        "approved_amount": None,
         "changed_at": claim["created_at"],
     }
     assert history.json()["items"][1]["previous_status"] == "submitted"
@@ -423,7 +426,7 @@ def test_claim_transition_rejects_invalid_and_forbidden_values(
 
     assert api_client.post(url, json={"new_status": "unknown"}).status_code == 422
     assert api_client.post(url, json={"new_status": "submitted"}).status_code == 409
-    assert api_client.post(url, json={"new_status": "approved"}).status_code == 409
+    assert api_client.post(url, json={"new_status": "approved"}).status_code == 422
 
     history = api_client.get(f"/api/v1/claims/{claim['id']}/history")
     assert history.json()["total"] == 1
@@ -443,12 +446,31 @@ def test_claim_history_pagination_is_chronological(
     claim = create_claim(api_client, int(policy["id"]), "CLM-HISTORY")
     url = f"/api/v1/claims/{claim['id']}"
 
-    for new_status in ["under_review", "approved", "closed"]:
+    for new_status in ["under_review", "approved"]:
+        payload = {"new_status": new_status}
+        if new_status == "approved":
+            payload["approved_amount"] = "1250.00"
         response = api_client.post(
             f"{url}/transitions",
-            json={"new_status": new_status},
+            json=payload,
         )
         assert response.status_code == 200
+
+    payment = api_client.post(
+        f"{url}/reimbursements",
+        json={
+            "amount": "1250.00",
+            "payment_date": "2025-07-01",
+        },
+    )
+    assert payment.status_code == 201
+    assert (
+        api_client.post(
+            f"{url}/transitions",
+            json={"new_status": "closed"},
+        ).status_code
+        == 200
+    )
 
     response = api_client.get(
         f"{url}/history",
@@ -509,6 +531,7 @@ def test_old_claim_transition_records_actual_previous_status(
         {
             "previous_status": "submitted",
             "new_status": "under_review",
+            "approved_amount": None,
             "changed_at": response.json()["updated_at"],
         }
     ]

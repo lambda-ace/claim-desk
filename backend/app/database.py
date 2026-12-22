@@ -2,15 +2,17 @@ import sqlite3
 from collections.abc import Generator
 from pathlib import Path
 
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+from sqlmodel import Session, SQLModel, create_engine
+
 from app.models import (
     Claim,
     ClaimStatusHistory,
     InsurancePolicy,
     Policyholder,
+    Reimbursement,
 )
-from sqlalchemy import event
-from sqlalchemy.engine import Engine
-from sqlmodel import Session, SQLModel, create_engine
 
 DATABASE_PATH = Path(__file__).resolve().parent.parent / "claim_desk.db"
 DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
@@ -20,6 +22,7 @@ MODEL_CLASSES: tuple[type[SQLModel], ...] = (
     InsurancePolicy,
     Claim,
     ClaimStatusHistory,
+    Reimbursement,
 )
 
 
@@ -35,7 +38,7 @@ def _enable_sqlite_foreign_keys(
 def create_database_engine(database_url: str) -> Engine:
     engine = create_engine(
         database_url,
-        connect_args={"check_same_thread": False},
+        connect_args={"check_same_thread": False, "timeout": 30},
     )
     event.listen(engine, "connect", _enable_sqlite_foreign_keys)
     return engine

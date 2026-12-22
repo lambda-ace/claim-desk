@@ -13,14 +13,22 @@ import {
 import { Icon } from "../../components/ui/Icon";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import {
+  fetchAllClaimReimbursements,
   fetchAllClaimHistory,
   getClaim,
+  getReimbursementSummary,
   transitionClaim,
   updateClaim,
   type Claim,
   type ClaimStatusHistory,
+  type Reimbursement,
+  type ReimbursementStatus,
+  type ReimbursementSummary,
 } from "../../services/api";
+import { ReimbursementForm } from "../reimbursements/ReimbursementForm";
 import {
+  formatCurrency,
+  formatDate,
   formatDateTime,
   getErrorMessage,
   statusLabel,
@@ -39,6 +47,8 @@ export function ClaimDetailModal({
 }: ClaimDetailModalProps) {
   const [claim, setClaim] = useState<Claim | null>(null);
   const [history, setHistory] = useState<ClaimStatusHistory[]>([]);
+  const [summary, setSummary] = useState<ReimbursementSummary | null>(null);
+  const [reimbursements, setReimbursements] = useState<Reimbursement[]>([]);
   const [loading, setLoading] = useState(true);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -46,6 +56,7 @@ export function ClaimDetailModal({
   const [pendingStatus, setPendingStatus] = useState<Claim["status"] | null>(
     null,
   );
+  const [approvedAmount, setApprovedAmount] = useState("");
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const cancelTransitionRef = useRef<HTMLButtonElement>(null);
   const confirmationRef = useRef<HTMLElement>(null);
@@ -76,13 +87,18 @@ export function ClaimDetailModal({
 
     async function load() {
       try {
-        const [result, historyResult] = await Promise.all([
-          getClaim(claimId),
-          fetchAllClaimHistory(claimId),
-        ]);
+        const [result, historyResult, summaryResult, reimbursementsResult] =
+          await Promise.all([
+            getClaim(claimId),
+            fetchAllClaimHistory(claimId),
+            getReimbursementSummary(claimId),
+            fetchAllClaimReimbursements(claimId),
+          ]);
         if (!cancelled) {
           setClaim(result);
           setHistory(historyResult);
+          setSummary(summaryResult);
+          setReimbursements(reimbursementsResult);
         }
       } catch (loadError) {
         if (!cancelled) setError(getErrorMessage(loadError));
@@ -130,6 +146,7 @@ export function ClaimDetailModal({
     const newStatus = String(formData.get("new_status") ?? "");
 
     if (!newStatus) return;
+    setApprovedAmount("");
     setPendingStatus(newStatus as Claim["status"]);
   }
 
@@ -159,8 +176,26 @@ export function ClaimDetailModal({
     }
   }
 
-  async function handleConfirmTransition() {
+  async function handleConfirmTransition(
+    event?: FormEvent<HTMLFormElement>,
+  ) {
+    event?.preventDefault();
     if (!pendingStatus || submittingRef.current) return;
+
+    if (pendingStatus === "approved") {
+      const numericAmount = Number(approvedAmount);
+      if (
+        !approvedAmount ||
+        !Number.isFinite(numericAmount) ||
+        numericAmount <= 0 ||
+        numericAmount > Number(claim?.claimed_amount)
+      ) {
+        setError(
+          `Enter an approved amount greater than zero and no more than ${claim?.claimed_amount ?? "the claimed amount"}.`,
+        );
+        return;
+      }
+    }
 
     submittingRef.current = true;
     setSubmitting(true);
@@ -169,11 +204,18 @@ export function ClaimDetailModal({
     try {
       const updated = await transitionClaim(claimId, {
         new_status: pendingStatus,
+        ...(pendingStatus === "approved"
+          ? { approved_amount: approvedAmount }
+          : {}),
       });
       const historyResult = await fetchAllClaimHistory(claimId);
-      setClaim(updated);
       setHistory(historyResult);
-      onUpdated();
+      if (pendingStatus === "approved") {
+        await refreshFinancials();
+      } else {
+        setClaim(updated);
+        onUpdated();
+      }
       setPendingStatus(null);
     } catch (transitionError) {
       setError(getErrorMessage(transitionError));
@@ -182,6 +224,19 @@ export function ClaimDetailModal({
       submittingRef.current = false;
       setSubmitting(false);
     }
+
+  }
+
+  async function refreshFinancials() {
+    const [updated, summaryResult, reimbursementsResult] = await Promise.all([
+      getClaim(claimId),
+      getReimbursementSummary(claimId),
+      fetchAllClaimReimbursements(claimId),
+    ]);
+    setClaim(updated);
+    setSummary(summaryResult);
+    setReimbursements(reimbursementsResult);
+    onUpdated();
   }
 
   return (
@@ -228,6 +283,41 @@ export function ClaimDetailModal({
                 label="Created"
                 value={formatDateTime(claim.created_at)}
               />
+              <DetailItem
+                label="Claimed amount"
+                value={formatCurrency(claim.claimed_amount)}
+              />
+              <DetailItem
+                label="Approved amount"
+                value={
+                  claim.approved_amount === null
+                    ? "Not approved"
+                    : formatCurrency(claim.approved_amount)
+                }
+              />
+              <DetailItem
+                label="Total reimbursed"
+                value={formatCurrency(summary?.total_reimbursed ?? "0")}
+              />
+              <DetailItem
+                label="Outstanding"
+                value={
+                  summary?.remaining_amount === null ||
+                  summary?.remaining_amount === undefined
+                    ? "Not available"
+                    : formatCurrency(summary.remaining_amount)
+                }
+              />
+              <DetailItem
+                label="Reimbursement status"
+                value={
+                  summary?.reimbursement_status
+                    ? reimbursementStatusLabel(
+                        summary.reimbursement_status,
+                      )
+                    : "Loading"
+                }
+              />
             </div>
 
             <form
@@ -273,6 +363,47 @@ export function ClaimDetailModal({
                 </button>
               </div>
             </form>
+
+            <section className="activity-section">
+              <div className="form-section-heading">
+                <h3>Reimbursement history</h3>
+                <p>Chronological manually recorded payments.</p>
+              </div>
+              {reimbursements.length === 0 ? (
+                <EmptyState
+                  title="No reimbursements recorded"
+                  description="Payments for this claim will appear here."
+                />
+              ) : (
+                <ol className="timeline">
+                  {reimbursements.map((item) => (
+                    <li key={item.id}>
+                      <span className="timeline-marker" aria-hidden="true" />
+                      <div>
+                        <strong>{formatCurrency(item.amount)}</strong>
+                        <span>
+                          {item.payment_reference ?? "No payment reference"}
+                        </span>
+                        <time dateTime={item.payment_date}>
+                          {formatDate(item.payment_date)}
+                        </time>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+
+            {claim.status === "approved" &&
+              claim.approved_amount !== null &&
+              summary?.remaining_amount &&
+              Number(summary.remaining_amount) > 0 && (
+                <ReimbursementForm
+                  claimId={claim.id}
+                  outstandingAmount={summary.remaining_amount}
+                  onSuccess={refreshFinancials}
+                />
+              )}
 
             <section className="activity-section">
               <div className="form-section-heading">
@@ -388,37 +519,75 @@ export function ClaimDetailModal({
               aria-describedby="status-confirmation-description"
               onKeyDown={handleConfirmationKeyDown}
             >
-              <h3 id="status-confirmation-title">
-                Confirm status transition
-              </h3>
-              <p id="status-confirmation-description">
-                Change this claim from{" "}
-                <strong>{statusLabel(claim.status)}</strong> to{" "}
-                <strong>{statusLabel(pendingStatus)}</strong>?
-              </p>
-              <div className="form-actions">
-                <button
-                  ref={cancelTransitionRef}
-                  type="button"
-                  className="secondary-button"
-                  disabled={submitting}
-                  onClick={cancelTransition}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="primary-button"
-                  disabled={submitting}
-                  onClick={() => void handleConfirmTransition()}
-                >
-                  {submitting ? "Updating…" : "Confirm"}
-                </button>
-              </div>
+              <form
+                onSubmit={(event) => void handleConfirmTransition(event)}
+              >
+                <h3 id="status-confirmation-title">
+                  Confirm status transition
+                </h3>
+                <p id="status-confirmation-description">
+                  Change this claim from{" "}
+                  <strong>{statusLabel(claim.status)}</strong> to{" "}
+                  <strong>{statusLabel(pendingStatus)}</strong>?
+                </p>
+                {pendingStatus === "approved" && (
+                  <label className="field">
+                    <span>Approved amount</span>
+                    <div className="input-prefix">
+                      <span aria-hidden="true">€</span>
+                      <input
+                        name="approved_amount"
+                        type="number"
+                        min="0.01"
+                        max={claim.claimed_amount}
+                        step="0.01"
+                        inputMode="decimal"
+                        required
+                        value={approvedAmount}
+                        onChange={(event) =>
+                          setApprovedAmount(event.target.value)
+                        }
+                      />
+                    </div>
+                    <small>
+                      Claimed amount:{" "}
+                      {formatCurrency(claim.claimed_amount)}
+                    </small>
+                  </label>
+                )}
+                <div className="form-actions">
+                  <button
+                    ref={cancelTransitionRef}
+                    type="button"
+                    className="secondary-button"
+                    disabled={submitting}
+                    onClick={cancelTransition}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="primary-button"
+                    disabled={submitting}
+                  >
+                    {submitting ? "Updating…" : "Confirm"}
+                  </button>
+                </div>
+              </form>
             </section>
           </div>
         )}
       </section>
     </div>
   );
+}
+
+function reimbursementStatusLabel(status: ReimbursementStatus): string {
+  return status === "not_reimbursed"
+    ? "Not reimbursed"
+    : status === "partially_reimbursed"
+      ? "Partially reimbursed"
+      : status === "fully_reimbursed"
+        ? "Fully reimbursed"
+        : "Not approved";
 }

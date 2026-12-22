@@ -6,7 +6,7 @@ This document describes the initial persistent data model implemented in Milesto
 
 Milestone 003 uses these existing entities and constraints without changing the database schema. The API creates policyholders, policies, and claims; policy associations and unique identifiers are enforced by the existing foreign keys and unique constraints.
 
-Milestone 005 uses the existing ClaimStatusHistory table without schema changes. Claim creation writes an initial history entry, and every permitted status transition writes one history entry in the same transaction as the claim status update.
+Milestone 005 added status history behavior without schema changes. Milestone 006 adds `approved_amount` to claims and status history and introduces the immutable `Reimbursement` ledger.
 
 The backend currently defines four SQLModel table models:
 
@@ -16,7 +16,7 @@ The backend currently defines four SQLModel table models:
 | InsurancePolicy | A policy under which claims may be submitted | Implemented |
 | Claim | A reported incident and its claim-management details | Implemented |
 | ClaimStatusHistory | A record of changes to a claim's status | Implemented |
-| Reimbursement | A reimbursement record associated with a claim | Planned |
+| Reimbursement | An immutable payment ledger entry associated with a claim | Implemented |
 
 Use fictional sample data only.
 
@@ -26,6 +26,7 @@ Use fictional sample data only.
 Policyholder 1 ───── many InsurancePolicy
 InsurancePolicy 1 ─ many Claim
 Claim 1 ──────────── many ClaimStatusHistory
+Claim 1 ──────────── many Reimbursement
 ```
 
 All relationships use database foreign keys. SQLite foreign-key enforcement is enabled for each connection. Deletion is restrictive so the database does not silently remove related records.
@@ -66,11 +67,13 @@ The `policyholder` relationship resolves the owning policyholder. The `claims` r
 | `claim_number` | String | Required, unique, indexed, 1-64 characters |
 | `incident_date` | Date | Required |
 | `claimed_amount` | Decimal | Required, positive, precision 12, scale 2 |
+| `approved_amount` | Optional Decimal | Nullable for legacy records; positive, precision 12, scale 2, no greater than `claimed_amount` |
 | `status` | ClaimStatus enum | Required, defaults to `submitted` |
 | `created_at` | UTC timestamp | Required, defaults to the current UTC time |
 | `updated_at` | UTC timestamp | Required, defaults to the current UTC time |
 
 The `policy` relationship resolves the associated insurance policy. The `status_history` relationship returns status-history entries for the claim.
+The `reimbursements` relationship returns the claim's immutable payment ledger.
 
 ### ClaimStatusHistory
 
@@ -80,11 +83,25 @@ The `policy` relationship resolves the associated insurance policy. The `status_
 | `claim_id` | Integer | Required foreign key to `Claim.id`, indexed |
 | `previous_status` | Optional ClaimStatus | Null for the initial status entry |
 | `new_status` | ClaimStatus | Required |
+| `approved_amount` | Optional Decimal | Approval snapshot; nullable for non-approval events |
 | `changed_at` | UTC timestamp | Required, defaults to the current UTC time |
 
 The `claim` relationship resolves the associated claim.
 
 History entries are ordered by `changed_at` and then `id` for deterministic chronological retrieval. Initial entries have a null `previous_status`; older claims without history remain valid and are not assigned fabricated events.
+
+### Reimbursement
+
+| Field | Type | Constraints |
+|---|---|---|
+| `id` | Integer | Primary key |
+| `claim_id` | Integer | Required foreign key to `Claim.id`, indexed, restrictive delete |
+| `amount` | Decimal | Required, positive, precision 12, scale 2 |
+| `payment_date` | Date | Required |
+| `payment_reference` | Optional string | Maximum 128 characters; blank values normalize to null |
+| `created_at` | UTC timestamp | Required |
+
+The unique constraint `(claim_id, payment_reference)` prevents duplicate non-empty references within a claim. SQLite permits multiple null references.
 
 ## 4. Claim statuses
 
@@ -102,23 +119,32 @@ The backend transition matrix permits:
 
 - `submitted` → `under_review`
 - `under_review` → `approved` or `rejected`
-- `approved` → `closed`
+- `approved` → `closed` only when the approved amount has been fully reimbursed
 - `rejected` → `closed`
 - `closed` → no further transitions
 
 ## 5. Database behavior
 
-- SQLModel metadata creates the four tables during FastAPI lifespan startup.
+- Alembic creates and upgrades the schema. FastAPI startup does not create or upgrade tables.
 - The development database is `backend/claim_desk.db`.
 - Tests use isolated temporary SQLite database files.
 - Unique constraints reject duplicate policy numbers and claim numbers.
-- Positive check constraints reject zero or negative coverage limits and claimed amounts.
+- Positive check constraints reject zero or negative coverage limits, claimed amounts, approved amounts, and reimbursement amounts.
 - Foreign keys prevent orphaned policies, claims, and status-history records.
 - Claim creation and initial-history insertion commit together.
+- Approval amount and status/history insertion commit together.
+- Reimbursement creation uses `BEGIN IMMEDIATE` and a conditional claim update plus ledger insert in one transaction.
 - Status updates and subsequent-history insertion commit together.
 - Conditional status updates prevent stale requests from creating inconsistent history.
-- Schema migrations are deferred; a migration framework will be needed before production schema changes.
+- Alembic tracks the M005 baseline and M006 revision. Existing M005 databases are verified and stamped before the M006 revision is applied.
 
-## 6. Planned model work
+## 6. Financial calculations and legacy claims
 
-Reimbursement records and any additional claim workflow fields are not implemented in this milestone. Do not treat planned entities or fields as part of the current database schema.
+For a claim:
+
+- `total_reimbursed` is the database SUM of reimbursement amounts.
+- `remaining_amount` is `approved_amount - total_reimbursed`, never negative.
+- `not_approved` applies when approved amount is null.
+- `not_reimbursed`, `partially_reimbursed`, or `fully_reimbursed` applies when approved amount exists.
+
+Existing approved/closed claims with no approved amount are preserved. They cannot receive reimbursements and are reconciled only by the explicit CSV utility; the utility never copies claimed amount or infers historical decisions.

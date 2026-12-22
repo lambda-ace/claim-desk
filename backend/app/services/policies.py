@@ -1,9 +1,10 @@
-from app.models import InsurancePolicy, Policyholder
-from app.schemas.policies import InsurancePolicyCreate
 from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
+
+from app.models import InsurancePolicy, Policyholder
+from app.schemas.policies import InsurancePolicyCreate
 
 
 def create_policy(

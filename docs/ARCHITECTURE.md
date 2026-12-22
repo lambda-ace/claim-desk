@@ -8,22 +8,20 @@ This document describes the current baseline and the intended high-level structu
 
 ## 2. Current implementation status
 
-The implemented baseline consists of M001, M002, M003, M004, M004.1, and M005:
+The implemented baseline consists of M001 through M006:
 
 - **Backend:** A FastAPI application exposes `GET /health`, which returns `{"status": "ok"}`.
 - **Frontend:** A responsive React + TypeScript + Vite application provides a navigation shell, policyholder and policy management, claims intake and review, filtering, pagination, loading/error states, and backend connection status.
 - **Local frontend integration:** The backend permits CORS requests from `http://localhost:5173` and `http://127.0.0.1:5173`, and the frontend-to-backend health-check communication has been verified.
 - **API documentation:** FastAPI generates interactive documentation at `/docs` and the OpenAPI schema at `/openapi.json` while the backend is running.
-- **Database:** SQLModel defines four implemented entities: Policyholder, InsurancePolicy, Claim, and ClaimStatusHistory. SQLite is the development database, and FastAPI's lifespan initializes the schema at startup.
+- **Database:** SQLModel defines Policyholder, InsurancePolicy, Claim, ClaimStatusHistory, and Reimbursement. SQLite is the development database. Alembic manages versioned schema changes; FastAPI startup does not create or upgrade tables.
 - **M003 API:** Versioned policyholder, insurance policy, and claim routers expose create, retrieve, list, filter, pagination, and permitted claim PATCH operations.
 - **M004 frontend:** The browser interface consumes the implemented API only. It creates policyholders and policies, registers claims, filters and paginates records, retrieves claim details, and edits only the incident date and claimed amount allowed by the PATCH endpoint.
 - **M004.1 frontend quality:** The browser interface is organized into routing, layout, feature, reusable UI, utility, and service modules. The dashboard uses existing status-filtered API requests for claim totals, frontend tests run without a real backend or internet access, monetary display is centralized in EUR formatting, and the implementation includes the responsive and keyboard behavior described below.
 - **M005 claim workflow:** The backend centrally enforces the claim-status transition matrix and records initial/subsequent status history in the same database transaction as the claim/status change. Claim responses expose backend-derived permitted next statuses, history is paginated and chronologically ordered, and the frontend displays a timeline and transition controls without duplicating transition rules.
+- **M006 reimbursement workflow:** Approved claims have a separate approved amount. Reimbursement service functions calculate totals from the ledger, enforce eligibility and payment limits, use a conditional SQLite update plus `BEGIN IMMEDIATE` to prevent concurrent overpayments, and atomically insert the ledger entry. Claim closure requires full reimbursement for approved claims.
 
-The following functionality is planned but not implemented:
-
-- Reimbursement functionality.
-- Authentication and authorization.
+Authentication and authorization are not implemented.
 
 Do not describe planned components as implemented until the code exists and has been verified.
 
@@ -56,7 +54,7 @@ The implemented frontend structure is:
 
 - `frontend/src/App.tsx`: application view routing and backend connection state.
 - `frontend/src/layouts/`: navigation shell, responsive sidebar, header, and connection status.
-- `frontend/src/features/`: dashboard, policyholder, policy, and claim pages/forms.
+- `frontend/src/features/`: dashboard, policyholder, policy, claim, and reimbursement pages/forms.
 - `frontend/src/components/ui/`: reusable icon, feedback, pagination, status badge, and detail primitives.
 - `frontend/src/services/api.ts`: centralized HTTP client, API types, and all-page fetch helpers.
 - `frontend/src/utils/`: shared formatting and claim-status/page constants.
@@ -87,13 +85,16 @@ Responsive conventions:
 
 The M003 backend uses these module boundaries:
 
-- `backend/app/api/v1/`: FastAPI routers for policyholders, policies, and claims.
+- `backend/app/api/v1/`: FastAPI routers for policyholders, policies, claims, and reimbursements.
 - `backend/app/schemas/`: Pydantic request, response, and pagination models.
 - `backend/app/services/`: database operations and business rules.
 - `backend/app/models/`: SQLModel table models and relationships.
-- `backend/app/database.py`: engine creation, foreign-key setup, schema creation, and session injection.
+- `backend/app/database.py`: engine creation, foreign-key setup, and session injection.
+- `backend/alembic/`: baseline and M006 migrations plus the Alembic environment.
 
 M005 keeps transition rules and transactional status/history operations in the claim service. The claim router remains responsible for HTTP request/response concerns, and the frontend obtains permitted next statuses from claim responses.
+
+M006 keeps reimbursement eligibility, Decimal calculations, the conditional overpayment update, and aggregate summaries in `backend/app/services/reimbursements.py`. Route handlers only validate and serialize HTTP input/output. Reimbursement records are immutable in this milestone.
 
 ### Database
 
@@ -104,9 +105,9 @@ M005 keeps transition rules and transactional status/history operations in the c
 - Create and reuse one SQLAlchemy/SQLModel engine for the application.
 - Use a FastAPI dependency to yield database sessions and close them reliably.
 - Enable SQLite foreign-key enforcement on every database connection.
-- Initialize tables through SQLModel metadata during FastAPI startup.
+- Manage schema changes through Alembic revisions. FastAPI startup does not silently create or upgrade tables.
 
-The database module owns the engine, database URL, foreign-key connection setup, table creation, and session dependency. Model definitions remain separate in `backend/app/models/`.
+The database module owns the engine, database URL, foreign-key connection setup, and session dependency. Model definitions remain separate in `backend/app/models/`. Alembic owns schema migration.
 
 The development database is stored at `backend/claim_desk.db`. Tests create isolated temporary SQLite databases rather than modifying that file.
 
@@ -123,6 +124,8 @@ The intended flow for a typical frontend operation is:
 7. The frontend displays the result.
 
 Database sessions are yielded by `get_session()` and closed after each request. List services use database-level filtering, count queries, deterministic ID ordering, and SQL offset/limit pagination.
+
+For reimbursement creation, the service starts an immediate SQLite write transaction, conditionally updates the claim only when status is approved, approved amount exists, and the requested amount fits the correlated outstanding balance, and inserts the ledger entry in the same transaction. A failed insert rolls back the claim update. Claim closure uses a similar conditional update that compares approved amount with the database SUM of reimbursement amounts.
 
 The API returns `404` for missing resources or referenced parents, `409` for duplicate identifiers, and `422` for invalid request data. Integrity errors are rolled back before a non-sensitive conflict response is returned.
 

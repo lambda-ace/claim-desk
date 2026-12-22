@@ -1,5 +1,8 @@
 from typing import Annotated
 
+from fastapi import APIRouter, Depends, Query
+from sqlmodel import Session
+
 from app.database import get_session
 from app.schemas import (
     PaginatedResponse,
@@ -11,8 +14,6 @@ from app.services import (
     get_policyholder,
     list_policyholders,
 )
-from fastapi import APIRouter, Depends, Query
-from sqlmodel import Session
 
 router = APIRouter(prefix="/api/v1/policyholders", tags=["Policyholders"])
 

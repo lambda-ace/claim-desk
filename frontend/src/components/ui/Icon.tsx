@@ -5,6 +5,7 @@ export type IconName =
   | "policyholders"
   | "policies"
   | "claims"
+  | "reimbursements"
   | "plus"
   | "chevron"
   | "close";
@@ -40,6 +41,12 @@ export function Icon({ name }: IconProps) {
       <>
         <path d="M7 3h10v4H7zM5 7h14v14H5z" />
         <path d="M9 12h6M9 16h4" />
+      </>
+    ),
+    reimbursements: (
+      <>
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="M7 9h10M7 13h6M7 17h4" />
       </>
     ),
     plus: <path d="M12 5v14M5 12h14" />,

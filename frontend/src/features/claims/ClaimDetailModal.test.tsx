@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fetchAllClaimHistory,
+  fetchAllClaimReimbursements,
   getClaim,
+  getReimbursementSummary,
   transitionClaim,
   updateClaim,
   type Claim,
@@ -16,12 +18,18 @@ vi.mock("../../services/api", () => ({
   updateClaim: vi.fn(),
   transitionClaim: vi.fn(),
   fetchAllClaimHistory: vi.fn(),
+  fetchAllClaimReimbursements: vi.fn(),
+  getReimbursementSummary: vi.fn(),
 }));
 
 const getClaimMock = vi.mocked(getClaim);
 const updateClaimMock = vi.mocked(updateClaim);
 const transitionClaimMock = vi.mocked(transitionClaim);
 const fetchAllClaimHistoryMock = vi.mocked(fetchAllClaimHistory);
+const fetchAllClaimReimbursementsMock = vi.mocked(
+  fetchAllClaimReimbursements,
+);
+const getReimbursementSummaryMock = vi.mocked(getReimbursementSummary);
 
 const claim: Claim = {
   id: 1,
@@ -29,6 +37,7 @@ const claim: Claim = {
   claim_number: "CLM-100",
   incident_date: "2025-06-15",
   claimed_amount: "1250.00",
+  approved_amount: null,
   status: "submitted",
   allowed_next_statuses: ["under_review"],
   created_at: "2025-06-15T10:30:00Z",
@@ -38,6 +47,7 @@ const claim: Claim = {
 const initialHistory: ClaimStatusHistory = {
   previous_status: null,
   new_status: "submitted",
+  approved_amount: null,
   changed_at: "2025-06-15T10:30:00Z",
 };
 
@@ -46,8 +56,18 @@ beforeEach(() => {
   updateClaimMock.mockReset();
   transitionClaimMock.mockReset();
   fetchAllClaimHistoryMock.mockReset();
+  fetchAllClaimReimbursementsMock.mockReset();
+  getReimbursementSummaryMock.mockReset();
   getClaimMock.mockResolvedValue(claim);
   fetchAllClaimHistoryMock.mockResolvedValue([initialHistory]);
+  fetchAllClaimReimbursementsMock.mockResolvedValue([]);
+  getReimbursementSummaryMock.mockResolvedValue({
+    claim_id: 1,
+    approved_amount: null,
+    total_reimbursed: "0",
+    remaining_amount: null,
+    reimbursement_status: "not_approved",
+  });
   updateClaimMock.mockResolvedValue({
     ...claim,
     incident_date: "2025-07-01",
@@ -68,6 +88,7 @@ describe("ClaimDetailModal status workflow", () => {
     const transitionHistory: ClaimStatusHistory = {
       previous_status: "submitted",
       new_status: "under_review",
+      approved_amount: null,
       changed_at: "2025-06-15T11:00:00Z",
     };
 
@@ -155,6 +176,7 @@ describe("ClaimDetailModal status workflow", () => {
     const confirmation = screen.getByRole("alertdialog", {
       name: "Confirm status transition",
     });
+
     const cancelButton = within(confirmation).getByRole("button", {
       name: "Cancel",
     });
@@ -164,6 +186,52 @@ describe("ClaimDetailModal status workflow", () => {
 
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(transitionClaimMock).not.toHaveBeenCalled();
+  });
+
+  it("requires and sends an approved amount", async () => {
+    const user = userEvent.setup();
+    const underReviewClaim: Claim = {
+      ...claim,
+      status: "under_review",
+      allowed_next_statuses: ["approved", "rejected"],
+    };
+    getClaimMock.mockResolvedValue(underReviewClaim);
+    transitionClaimMock.mockResolvedValue({
+      ...underReviewClaim,
+      status: "approved",
+      approved_amount: "1000.00",
+      allowed_next_statuses: ["closed"],
+    });
+
+    render(
+      <ClaimDetailModal
+        claimId={1}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    await screen.findByRole("dialog");
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Next status" }),
+      "approved",
+    );
+    await user.click(screen.getByRole("button", { name: "Update status" }));
+
+    const input = screen.getByRole("spinbutton", {
+      name: /Approved amount/,
+    });
+    await user.type(input, "1000");
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Confirm",
+      }),
+    );
+
+    expect(transitionClaimMock).toHaveBeenCalledWith(1, {
+      new_status: "approved",
+      approved_amount: "1000",
+    });
   });
 
   it("shows an error when a confirmed transition fails", async () => {

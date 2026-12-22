@@ -1,5 +1,8 @@
 from typing import Annotated
 
+from fastapi import APIRouter, Depends, Query
+from sqlmodel import Session
+
 from app.database import get_session
 from app.models import ClaimStatus
 from app.schemas import (
@@ -19,8 +22,6 @@ from app.services import (
     transition_claim,
     update_claim,
 )
-from fastapi import APIRouter, Depends, Query
-from sqlmodel import Session
 
 router = APIRouter(prefix="/api/v1/claims", tags=["Claims"])
 
@@ -82,7 +83,7 @@ def transition_claim_endpoint(
     payload: ClaimTransition,
     session: Annotated[Session, Depends(get_session)],
 ) -> ClaimRead:
-    claim = transition_claim(session, claim_id, payload.new_status)
+    claim = transition_claim(session, claim_id, payload)
     return claim_to_read(claim)
 
 

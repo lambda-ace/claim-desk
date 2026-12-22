@@ -36,6 +36,11 @@ API conventions:
 - Keep database operations and business rules in `backend/app/services/`.
 - Inject SQLModel sessions through `app.database.get_session`.
 - Preserve FastAPI's standard validation behavior and return non-sensitive HTTP errors.
+- Manage database schema changes with Alembic. Never rely on runtime `create_all()` for application schema upgrades.
+- Use Decimal and fixed-precision database columns for money; never use floating-point arithmetic for financial calculations.
+- Keep reimbursement records immutable. Do not add update/delete endpoints or corrections without a separate adjustment workflow.
+- Use database transactions for financial writes. Reimbursement creation must serialize SQLite writes and conditionally verify the outstanding balance before insert.
+- Reconciliation of legacy approved claims must be explicit, dry-run by default, backed up, and transactionally applied.
 
 Frontend conventions:
 - Keep routing and app-level state in `frontend/src/App.tsx`.

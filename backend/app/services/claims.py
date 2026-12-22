@@ -1,19 +1,22 @@
+from fastapi import HTTPException
+from sqlalchemy import func, update
+from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlmodel import Session, select
+
 from app.models import (
     Claim,
     ClaimStatus,
     ClaimStatusHistory,
     InsurancePolicy,
+    Reimbursement,
     utc_now,
 )
 from app.schemas.claims import (
     ClaimCreate,
     ClaimPatch,
     ClaimRead,
+    ClaimTransition,
 )
-from fastapi import HTTPException
-from sqlalchemy import func, update
-from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, select
 
 CLAIM_TRANSITIONS: dict[ClaimStatus, tuple[ClaimStatus, ...]] = {
     ClaimStatus.SUBMITTED: (ClaimStatus.UNDER_REVIEW,),
@@ -121,6 +124,14 @@ def update_claim(
     if "incident_date" in update_data:
         claim.incident_date = update_data["incident_date"]
     if "claimed_amount" in update_data:
+        if (
+            claim.approved_amount is not None
+            and update_data["claimed_amount"] < claim.approved_amount
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail="Claimed amount cannot be lower than approved amount",
+            )
         claim.claimed_amount = update_data["claimed_amount"]
 
     claim.updated_at = utc_now()
@@ -133,20 +144,50 @@ def update_claim(
 def transition_claim(
     session: Session,
     claim_id: int,
-    new_status: ClaimStatus,
+    payload: ClaimTransition,
 ) -> Claim:
     claim = get_claim(session, claim_id)
     previous_status = claim.status
 
+    new_status = payload.new_status
     if not is_transition_valid(previous_status, new_status):
         raise HTTPException(
             status_code=409,
             detail="This claim status transition is not permitted",
         )
 
+    if (
+        new_status == ClaimStatus.APPROVED
+        and payload.approved_amount is not None
+        and payload.approved_amount > claim.claimed_amount
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Approved amount cannot exceed claimed amount",
+        )
+
+    if previous_status == ClaimStatus.APPROVED and new_status == ClaimStatus.CLOSED:
+        session.rollback()
+        try:
+            connection = session.connection()
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
+            claim = get_claim(session, claim_id)
+        except OperationalError:
+            session.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail="The database is busy; retry the transition",
+            ) from None
+        if claim.status != previous_status:
+            session.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail="The claim status changed before this transition",
+            )
+
     changed_at = utc_now()
     try:
-        result = session.exec(
+        update_statement = (
             update(Claim)
             .where(
                 Claim.id == claim_id,
@@ -154,7 +195,51 @@ def transition_claim(
             )
             .values(status=new_status, updated_at=changed_at)
         )
+        if new_status == ClaimStatus.APPROVED:
+            update_statement = update_statement.values(
+                approved_amount=payload.approved_amount
+            )
+        elif (
+            previous_status == ClaimStatus.APPROVED and new_status == ClaimStatus.CLOSED
+        ):
+            existing_total = (
+                select(func.coalesce(func.sum(Reimbursement.amount), 0))
+                .where(Reimbursement.claim_id == Claim.id)
+                .scalar_subquery()
+            )
+            update_statement = update_statement.where(
+                Claim.approved_amount.is_not(None),
+                Claim.approved_amount == existing_total,
+            )
+
+        result = session.exec(update_statement)
         if result.rowcount != 1:
+            if (
+                previous_status == ClaimStatus.APPROVED
+                and new_status == ClaimStatus.CLOSED
+            ):
+                session.expire_all()
+                current = session.get(Claim, claim_id)
+                if current is None:
+                    session.rollback()
+                    raise HTTPException(status_code=404, detail="Claim not found")
+                if current.status != ClaimStatus.APPROVED:
+                    session.rollback()
+                    raise HTTPException(
+                        status_code=409,
+                        detail="The claim status changed before this transition",
+                    )
+                if current.approved_amount is None:
+                    session.rollback()
+                    raise HTTPException(
+                        status_code=409,
+                        detail="A legacy approved claim requires reconciliation",
+                    )
+                session.rollback()
+                raise HTTPException(
+                    status_code=409,
+                    detail="An approved claim can close only when fully reimbursed",
+                )
             session.rollback()
             raise HTTPException(
                 status_code=409,
@@ -166,6 +251,11 @@ def transition_claim(
                 claim_id=claim_id,
                 previous_status=previous_status,
                 new_status=new_status,
+                approved_amount=(
+                    payload.approved_amount
+                    if new_status == ClaimStatus.APPROVED
+                    else None
+                ),
                 changed_at=changed_at,
             )
         )

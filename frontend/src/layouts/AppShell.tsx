@@ -1,7 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "../components/ui/Icon";
 
-export type AppView = "overview" | "policyholders" | "policies" | "claims";
+export type AppView =
+  | "overview"
+  | "policyholders"
+  | "policies"
+  | "claims"
+  | "reimbursements";
 
 interface AppShellProps {
   activeView: AppView;
@@ -21,6 +26,11 @@ const navigation: {
   { view: "policyholders", label: "Policyholders", icon: "policyholders" },
   { view: "policies", label: "Insurance policies", icon: "policies" },
   { view: "claims", label: "Claims", icon: "claims" },
+  {
+    view: "reimbursements",
+    label: "Reimbursements",
+    icon: "reimbursements",
+  },
 ];
 
 const viewTitles: Record<AppView, { eyebrow: string; title: string }> = {
@@ -28,6 +38,10 @@ const viewTitles: Record<AppView, { eyebrow: string; title: string }> = {
   policyholders: { eyebrow: "Customer records", title: "Policyholders" },
   policies: { eyebrow: "Coverage records", title: "Insurance policies" },
   claims: { eyebrow: "Claim workflow", title: "Claims" },
+  reimbursements: {
+    eyebrow: "Financial records",
+    title: "Reimbursements",
+  },
 };
 
 export function AppShell({

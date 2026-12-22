@@ -16,6 +16,13 @@ from app.schemas.policyholders import (
     PolicyholderCreate,
     PolicyholderRead,
 )
+from app.schemas.reimbursements import (
+    ReimbursementAggregateSummary,
+    ReimbursementCreate,
+    ReimbursementCreateResponse,
+    ReimbursementRead,
+    ReimbursementSummaryRead,
+)
 
 __all__ = [
     "ClaimCreate",
@@ -28,4 +35,9 @@ __all__ = [
     "PaginatedResponse",
     "PolicyholderCreate",
     "PolicyholderRead",
+    "ReimbursementAggregateSummary",
+    "ReimbursementCreate",
+    "ReimbursementCreateResponse",
+    "ReimbursementRead",
+    "ReimbursementSummaryRead",
 ]

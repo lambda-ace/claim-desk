@@ -2,7 +2,6 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Self
 
-from app.models import ClaimStatus
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -10,6 +9,8 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+
+from app.models import ClaimStatus
 
 
 class ClaimCreate(BaseModel):
@@ -60,6 +61,7 @@ class ClaimRead(BaseModel):
     claim_number: str
     incident_date: date
     claimed_amount: Decimal
+    approved_amount: Decimal | None
     status: ClaimStatus
     created_at: datetime
     updated_at: datetime
@@ -70,6 +72,21 @@ class ClaimTransition(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     new_status: ClaimStatus
+    approved_amount: Decimal | None = Field(
+        default=None,
+        gt=0,
+        max_digits=12,
+        decimal_places=2,
+    )
+
+    @model_validator(mode="after")
+    def validate_approval_amount(self) -> Self:
+        if self.new_status == ClaimStatus.APPROVED:
+            if self.approved_amount is None:
+                raise ValueError("approved_amount is required when approving")
+        elif "approved_amount" in self.model_fields_set:
+            raise ValueError("approved_amount is accepted only when approving")
+        return self
 
 
 class ClaimStatusHistoryRead(BaseModel):
@@ -77,4 +94,5 @@ class ClaimStatusHistoryRead(BaseModel):
 
     previous_status: ClaimStatus | None
     new_status: ClaimStatus
+    approved_amount: Decimal | None
     changed_at: datetime

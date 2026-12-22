@@ -1,15 +1,20 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from app.api import claims_router, policies_router, policyholders_router
-from app.database import create_db_and_tables, engine
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.api import (
+    claims_router,
+    policies_router,
+    policyholders_router,
+    reimbursements_router,
+)
+from app.database import engine  # noqa: F401
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
-    create_db_and_tables(engine)
     yield
 
 
@@ -33,6 +38,7 @@ app.add_middleware(
 )
 
 app.include_router(policyholders_router)
+app.include_router(reimbursements_router)
 app.include_router(policies_router)
 app.include_router(claims_router)
 

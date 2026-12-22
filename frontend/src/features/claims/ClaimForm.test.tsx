@@ -48,6 +48,7 @@ describe("ClaimForm", () => {
       claim_number: "CLM-100",
       incident_date: "2025-06-15",
       claimed_amount: "1250.00",
+      approved_amount: null,
       status: "submitted",
       allowed_next_statuses: ["under_review"],
       created_at: "2025-06-15T10:30:00Z",

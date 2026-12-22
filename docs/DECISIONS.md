@@ -162,6 +162,70 @@ This document records the current project decisions and important deferred choic
 
 **Rationale:** The backend remains the authority for workflow rules. A conditional status update prevents stale requests from creating inconsistent history, while atomic persistence ensures the claim status and its history event cannot be partially committed. The frontend consumes permitted statuses and displays history without maintaining an independent copy of the workflow matrix.
 
+## D020 — Adopt Alembic for schema migrations
+
+**Status:** Accepted
+
+**Decision:** Use Alembic revisions for database schema changes. Keep an M005 baseline revision and apply M006 through a later revision. FastAPI startup must not create or upgrade tables.
+
+**Rationale:** Existing databases require explicit, reviewable, reversible schema changes. Alembic records revision state and allows the existing M005 database to be verified and stamped before M006 is applied.
+
+## D021 — Keep approved amount separate from claimed amount
+
+**Status:** Accepted
+
+**Decision:** Store a nullable `approved_amount` independently from `claimed_amount`.
+
+**Rationale:** A claim request is not an approval decision. The separate field preserves the requested amount and records the amount approved by the workflow. Existing approved claims without a historical approved amount remain null rather than being invented from the claimed amount.
+
+## D022 — Keep reimbursement records immutable
+
+**Status:** Accepted
+
+**Decision:** Reimbursement records support create and read operations only in M006.
+
+**Rationale:** Payment corrections and reversals require a separately designed adjustment workflow. Editing or deleting a ledger entry would obscure financial history and make totals unreliable.
+
+## D023 — Use Decimal for reimbursement calculations
+
+**Status:** Accepted
+
+**Decision:** Use Pydantic/SQLModel `Decimal` fields and fixed-precision database columns for approved amounts and reimbursements.
+
+**Rationale:** Binary floating-point arithmetic can create rounding errors. Decimal values and a scale of two provide exact financial calculations and storage.
+
+## D024 — Support multiple partial reimbursements
+
+**Status:** Accepted
+
+**Decision:** Permit several reimbursement entries for one approved claim, with each payment limited by the current outstanding balance.
+
+**Rationale:** A claim can be paid in stages. The ledger is the source of truth for total reimbursed and remaining amounts, avoiding denormalized totals that could drift.
+
+## D025 — Prevent closing approved claims with outstanding balances
+
+**Status:** Accepted
+
+**Decision:** An approved claim can transition to closed only when its total reimbursement equals its approved amount. Rejected claims may close directly.
+
+**Rationale:** Closing an approved claim with an unpaid balance would hide an incomplete financial obligation. The database conditional update makes the closure check part of the same transaction as the status/history write.
+
+## D026 — Serialize SQLite reimbursement writes
+
+**Status:** Accepted
+
+**Decision:** Use `BEGIN IMMEDIATE` and a conditional claim update with a correlated SUM of reimbursements before inserting a payment.
+
+**Rationale:** A normal read/calculate/write sequence can race on SQLite. Acquiring the write lock before the conditional update makes the outstanding-balance check and insert one serialized transaction, so two requests cannot overpay a claim.
+
+## D027 — Reconcile legacy approvals explicitly
+
+**Status:** Accepted
+
+**Decision:** Reconcile legacy approved claims only through a CSV utility that dry-runs by default, requires `--apply` and backup confirmation, and updates only approved claims with null approved amounts.
+
+**Rationale:** Historical approval decisions cannot be inferred from claimed amounts. Explicit reconciliation preserves existing records and prevents accidental or fabricated financial decisions.
+
 ---
 
 ## Updating this log

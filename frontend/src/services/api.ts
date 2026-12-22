@@ -36,6 +36,7 @@ export interface Claim {
   claim_number: string;
   incident_date: string;
   claimed_amount: string;
+  approved_amount: string | null;
   status: ClaimStatus;
   allowed_next_statuses: ClaimStatus[];
   created_at: string;
@@ -45,6 +46,7 @@ export interface Claim {
 export interface ClaimStatusHistory {
   previous_status: ClaimStatus | null;
   new_status: ClaimStatus;
+  approved_amount: string | null;
   changed_at: string;
 }
 
@@ -82,6 +84,51 @@ export interface ClaimPatchPayload {
 
 export interface ClaimTransitionPayload {
   new_status: ClaimStatus;
+  approved_amount?: string;
+}
+
+export type ReimbursementStatus =
+  | "not_reimbursed"
+  | "partially_reimbursed"
+  | "fully_reimbursed"
+  | "not_approved";
+
+export interface Reimbursement {
+  id: number;
+  claim_id: number;
+  claim_number: string;
+  amount: string;
+  payment_date: string;
+  payment_reference: string | null;
+  created_at: string;
+}
+
+export interface ReimbursementSummary {
+  claim_id: number;
+  approved_amount: string | null;
+  total_reimbursed: string;
+  remaining_amount: string | null;
+  reimbursement_status: ReimbursementStatus;
+}
+
+export interface ReimbursementCreateResponse {
+  reimbursement: Reimbursement;
+  summary: ReimbursementSummary;
+}
+
+export interface ReimbursementAggregateSummary {
+  total_approved_amount: string;
+  total_reimbursed_amount: string;
+  total_outstanding_amount: string;
+  number_of_claims_awaiting_reimbursement: number;
+  number_of_partially_reimbursed_claims: number;
+  number_of_fully_reimbursed_claims: number;
+}
+
+export interface ReimbursementCreatePayload {
+  amount: string;
+  payment_date: string;
+  payment_reference?: string;
 }
 
 export interface ListParams {
@@ -309,4 +356,67 @@ export async function fetchAllClaimHistory(
       return history;
     }
   }
+}
+
+export async function createReimbursement(
+  claimId: number,
+  payload: ReimbursementCreatePayload,
+): Promise<ReimbursementCreateResponse> {
+  return requestJson<ReimbursementCreateResponse>(
+    `/api/v1/claims/${claimId}/reimbursements`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function listClaimReimbursements(
+  claimId: number,
+  params: ListParams = {},
+): Promise<PaginatedResponse<Reimbursement>> {
+  return requestJson<PaginatedResponse<Reimbursement>>(
+    `/api/v1/claims/${claimId}/reimbursements${buildQuery(params)}`,
+  );
+}
+
+export async function fetchAllClaimReimbursements(
+  claimId: number,
+): Promise<Reimbursement[]> {
+  const reimbursements: Reimbursement[] = [];
+  let offset = 0;
+
+  while (true) {
+    const page = await listClaimReimbursements(claimId, {
+      offset,
+      limit: 100,
+    });
+    reimbursements.push(...page.items);
+    offset += page.items.length;
+    if (page.items.length === 0 || offset >= page.total) {
+      return reimbursements;
+    }
+  }
+}
+
+export async function getReimbursementSummary(
+  claimId: number,
+): Promise<ReimbursementSummary> {
+  return requestJson<ReimbursementSummary>(
+    `/api/v1/claims/${claimId}/reimbursement-summary`,
+  );
+}
+
+export async function listReimbursements(
+  params: ListParams = {},
+): Promise<PaginatedResponse<Reimbursement>> {
+  return requestJson<PaginatedResponse<Reimbursement>>(
+    `/api/v1/reimbursements${buildQuery(params)}`,
+  );
+}
+
+export async function getReimbursementAggregateSummary(): Promise<ReimbursementAggregateSummary> {
+  return requestJson<ReimbursementAggregateSummary>(
+    "/api/v1/reimbursements/summary",
+  );
 }

@@ -33,11 +33,10 @@ The gallery below contains current captures from the public **Explore Demo**
 workflow. The screenshots use fictional demonstration records and a consistent
 1440 × 1000 desktop viewport.
 
-| English light | English dark |
-|---|---|
-| [![ClaimDesk login](screenshots/login.png)](screenshots/login.png) | [![ClaimDesk English light dashboard](screenshots/dashboard.png)](screenshots/dashboard.png) |
-| [![ClaimDesk English dark dashboard](screenshots/dashboard-dark.png)](screenshots/dashboard-dark.png) | [![ClaimDesk English claims list](screenshots/claims-list.png)](screenshots/claims-list.png) |
-| [![ClaimDesk claim details and status history](screenshots/claim-detail.png)](screenshots/claim-detail.png) | [![ClaimDesk reimbursements](screenshots/reimbursements.png)](screenshots/reimbursements.png) |
+| Login / dashboard | Claims / details | Reimbursements / dark |
+|---|---|---|
+| [![ClaimDesk login](screenshots/login.png)](screenshots/login.png) | [![ClaimDesk English light dashboard](screenshots/dashboard.png)](screenshots/dashboard.png) | [![ClaimDesk English claims list](screenshots/claims-list.png)](screenshots/claims-list.png) |
+| [![ClaimDesk claim details and status history](screenshots/claim-detail.png)](screenshots/claim-detail.png) | [![ClaimDesk reimbursements](screenshots/reimbursements.png)](screenshots/reimbursements.png) | [![ClaimDesk English dark dashboard](screenshots/dashboard-dark.png)](screenshots/dashboard-dark.png) |
 
 | Localized views |
 |---|

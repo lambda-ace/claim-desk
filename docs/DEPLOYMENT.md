@@ -28,9 +28,10 @@ Do not force-push, rebase, reset, or overwrite existing work.
 1. Sign in to Neon.
 2. Create a project for ClaimDesk.
 3. Create a separate database for this portfolio deployment.
-4. Copy the pooled PostgreSQL connection string.
-5. Confirm it uses encrypted TLS (`sslmode=require` or Neon's provided TLS settings).
-6. Keep the connection string out of Git and frontend files.
+4. Copy the pooled PostgreSQL connection string for runtime traffic.
+5. Copy the direct, non-pooled PostgreSQL connection string for migrations.
+6. Confirm both use encrypted TLS (`sslmode=require` or Neon's provided TLS settings).
+7. Keep both connection strings out of Git and frontend files.
 
 Neon Free is a portfolio/demo datastore, not a production financial datastore. It has storage, compute, and availability limits. The database may suspend or scale to zero according to the current Neon plan.
 
@@ -40,11 +41,12 @@ Neon Free is a portfolio/demo datastore, not a production financial datastore. I
 2. Use the root `Dockerfile`.
 3. Keep the Web Service plan as Free and region Frankfurt where available.
 4. In the Render dashboard, set `DATABASE_URL` to the Neon pooled connection string.
-5. Set `CLAIM_DESK_TRUSTED_ORIGINS` to the exact deployed HTTPS origin, for example `https://claimdesk.onrender.com`.
-6. Keep `CLAIM_DESK_ENVIRONMENT=production`.
-7. Keep `CLAIM_DESK_COOKIE_NAME=__Host-claim_desk_session`.
-8. Keep `CLAIM_DESK_COOKIE_SECURE=true`.
-9. Do not set a `PORT` value in Render; Render injects it.
+5. Set `MIGRATION_DATABASE_URL` to the Neon direct, non-pooled connection string.
+6. Set `CLAIM_DESK_TRUSTED_ORIGINS` to the exact deployed HTTPS origin, for example `https://claimdesk.onrender.com`.
+7. Keep `CLAIM_DESK_ENVIRONMENT=production`.
+8. Keep `CLAIM_DESK_COOKIE_NAME=__Host-claim_desk_session`.
+9. Keep `CLAIM_DESK_COOKIE_SECURE=true`.
+10. Do not set a `PORT` value in Render; Render injects it.
 
 The Blueprint does not contain credentials. `sync:false` values must be entered in the dashboard.
 
@@ -53,7 +55,7 @@ The Blueprint does not contain credentials. `sync:false` values must be entered 
 Render builds the frontend and backend in the Docker image. Startup:
 
 1. Validates production configuration.
-2. Executes `alembic upgrade head`.
+2. Executes `alembic upgrade head` using `MIGRATION_DATABASE_URL`.
 3. Stops if migration fails.
 4. Starts Uvicorn on `0.0.0.0:$PORT`.
 
@@ -112,7 +114,8 @@ Do not seed from the developer's local SQLite database. Do not use real personal
 
 | Variable | Development default | Production requirement |
 |---|---|---|
-| `DATABASE_URL` | Local SQLite path | Neon PostgreSQL URL |
+| `DATABASE_URL` | Local SQLite path | Neon pooled PostgreSQL URL |
+| `MIGRATION_DATABASE_URL` | Not required | Neon direct, non-pooled PostgreSQL URL |
 | `CLAIM_DESK_ENVIRONMENT` | `development` | `production` |
 | `CLAIM_DESK_TRUSTED_ORIGINS` | `http://localhost:5173` | Exact deployed HTTPS origin |
 | `CLAIM_DESK_COOKIE_NAME` | `claim_desk_session` | `__Host-claim_desk_session` |
@@ -121,7 +124,7 @@ Do not seed from the developer's local SQLite database. Do not use real personal
 | `CLAIM_DESK_LOGIN_RATE_LIMIT_MAX` | `5` | 5 or approved override |
 | `CLAIM_DESK_LOGIN_RATE_LIMIT_WINDOW_SECONDS` | `900` | 900 or approved override |
 
-Production must not silently fall back to SQLite.
+Production requires both database variables and must not silently fall back to SQLite. `DATABASE_URL` remains the application's runtime connection; `MIGRATION_DATABASE_URL` is used only by Alembic.
 
 ## 9. Multi-instance and free-tier limitations
 

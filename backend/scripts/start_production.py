@@ -4,14 +4,29 @@ import sys
 from pathlib import Path
 
 from app.config import settings
-from app.database import DATABASE_URL
+from app.database import DATABASE_URL, normalize_database_url
+
+
+def require_postgresql_url(name: str, value: str | None) -> str:
+    if value is None or not value.strip():
+        raise RuntimeError(f"{name} is required in production")
+    normalized = normalize_database_url(value)
+    if not normalized.startswith("postgresql+psycopg://"):
+        raise RuntimeError(f"{name} must use PostgreSQL with the Psycopg 3 driver")
+    return normalized
 
 
 def main() -> None:
     if settings.environment.lower() != "production":
         raise RuntimeError("Production startup requires production configuration")
-    if not DATABASE_URL.startswith("postgresql+psycopg://"):
-        raise RuntimeError("Production startup requires a PostgreSQL DATABASE_URL")
+    runtime_database_url = require_postgresql_url(
+        "DATABASE_URL",
+        DATABASE_URL,
+    )
+    migration_database_url = require_postgresql_url(
+        "MIGRATION_DATABASE_URL",
+        os.getenv("MIGRATION_DATABASE_URL"),
+    )
 
     port_value = os.getenv("PORT")
     if port_value is None:
@@ -24,6 +39,8 @@ def main() -> None:
         raise RuntimeError("PORT is outside the valid range")
 
     backend_directory = Path(__file__).resolve().parents[1]
+    migration_environment = os.environ.copy()
+    migration_environment["MIGRATION_DATABASE_URL"] = migration_database_url
     subprocess.run(
         [
             sys.executable,
@@ -35,8 +52,11 @@ def main() -> None:
             "head",
         ],
         cwd=backend_directory,
+        env=migration_environment,
         check=True,
     )
+    runtime_environment = os.environ.copy()
+    runtime_environment["DATABASE_URL"] = runtime_database_url
     subprocess.run(
         [
             sys.executable,
@@ -52,6 +72,7 @@ def main() -> None:
             "*",
         ],
         cwd=backend_directory,
+        env=runtime_environment,
         check=True,
     )
 

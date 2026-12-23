@@ -12,13 +12,18 @@ if config.config_file_name is not None:
 target_metadata = SQLModel.metadata
 
 
-def run_migrations_offline() -> None:
-    url = (
+def resolve_database_url() -> str:
+    return (
         context.get_x_argument(as_dictionary=True).get("database_url")
+        or os.getenv("MIGRATION_DATABASE_URL")
         or os.getenv("DATABASE_URL")
         or config.get_main_option("sqlalchemy.url")
         or DATABASE_URL
     )
+
+
+def run_migrations_offline() -> None:
+    url = resolve_database_url()
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -32,12 +37,7 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     from sqlalchemy import create_engine
 
-    url = (
-        context.get_x_argument(as_dictionary=True).get("database_url")
-        or os.getenv("DATABASE_URL")
-        or config.get_main_option("sqlalchemy.url")
-        or DATABASE_URL
-    )
+    url = resolve_database_url()
     connectable = create_engine(url)
 
     with connectable.connect() as connection:

@@ -1,6 +1,7 @@
 import sqlite3
 from pathlib import Path
 
+import pytest
 from alembic import command
 from alembic.config import Config
 from scripts.check_m005_schema import check_database
@@ -50,6 +51,27 @@ def test_fresh_database_migrates_to_m007(tmp_path: Path) -> None:
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     finally:
         connection.close()
+
+
+def test_migration_database_url_takes_precedence(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    migration_database = tmp_path / "migration.db"
+    runtime_database = tmp_path / "runtime.db"
+    migration_url = f"sqlite:///{migration_database.as_posix()}"
+    runtime_url = f"sqlite:///{runtime_database.as_posix()}"
+    monkeypatch.setenv("MIGRATION_DATABASE_URL", migration_url)
+    monkeypatch.setenv("DATABASE_URL", runtime_url)
+
+    config = migration_config(runtime_database)
+    command.upgrade(config, "head")
+
+    with sqlite3.connect(migration_database) as connection:
+        assert connection.execute(
+            "SELECT version_num FROM alembic_version"
+        ).fetchone() == ("m007_auth",)
+    assert not runtime_database.exists()
 
 
 def test_existing_m005_database_stamps_and_preserves_data(

@@ -93,7 +93,7 @@ The runtime container is non-root. It runs `backend/scripts/start_production.py`
 
 FastAPI serves static frontend files and `index.html` from the same origin as `/api/v1/*`. API routes take precedence, and missing API paths are not redirected to the React application. The frontend uses relative API paths in production and the local Vite API URL only in development.
 
-Hosted PostgreSQL uses Psycopg 3. `DATABASE_URL` accepts Neon `postgresql://` or `postgres://` URLs and normalizes the SQLAlchemy driver while preserving query parameters. SQLite remains the local default. Production fails if `DATABASE_URL` is missing or not PostgreSQL.
+Hosted PostgreSQL uses Psycopg 3. `DATABASE_URL` accepts the Neon pooled `postgresql://` or `postgres://` URL for runtime traffic and normalizes the SQLAlchemy driver while preserving query parameters. `MIGRATION_DATABASE_URL` accepts the direct, non-pooled Neon URL and takes precedence for Alembic. SQLite remains the local default. Production fails if either PostgreSQL variable is missing or invalid.
 
 `GET /health` remains a basic liveness check. `GET /ready` queries the database and compares `alembic_version` with the application head. It returns 503 without exposing credentials or exception details.
 

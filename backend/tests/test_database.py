@@ -385,3 +385,26 @@ def test_production_requires_postgresql_database_url(
 
     with pytest.raises(ValueError, match="DATABASE_URL is required"):
         resolve_database_url()
+
+
+def test_runtime_database_uses_pooled_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pooled_url = (
+        "postgresql://runtime-user:runtime-secret@pooler.example.test/"
+        "claimdesk?sslmode=require"
+    )
+    monkeypatch.setenv("CLAIM_DESK_ENVIRONMENT", "production")
+    monkeypatch.setenv("DATABASE_URL", pooled_url)
+    monkeypatch.setenv(
+        "MIGRATION_DATABASE_URL",
+        "postgresql://migration-user:migration-secret@direct.example.test/"
+        "claimdesk?sslmode=require",
+    )
+
+    resolved = resolve_database_url()
+
+    assert resolved == (
+        "postgresql+psycopg://runtime-user:runtime-secret@pooler.example.test/"
+        "claimdesk?sslmode=require"
+    )

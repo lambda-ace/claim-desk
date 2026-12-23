@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 
 def _read_bool(name: str, default: bool) -> bool:
@@ -33,6 +34,7 @@ class Settings:
     session_lifetime_seconds: int
     login_rate_limit_max: int
     login_rate_limit_window_seconds: int
+    trusted_hosts: tuple[str, ...]
 
     @classmethod
     def from_environment(cls) -> "Settings":
@@ -65,6 +67,20 @@ class Settings:
             raise ValueError(
                 "CLAIM_DESK_COOKIE_SECURE=false is allowed only in development"
             )
+        if production:
+            if cookie_name != "__Host-claim_desk_session":
+                raise ValueError(
+                    "CLAIM_DESK_COOKIE_NAME must be "
+                    "__Host-claim_desk_session in production"
+                )
+            if any(not origin.startswith("https://") for origin in trusted_origins):
+                raise ValueError(
+                    "CLAIM_DESK_TRUSTED_ORIGINS must use HTTPS in production"
+                )
+
+        trusted_hosts = tuple(
+            {host for origin in trusted_origins if (host := urlsplit(origin).hostname)}
+        )
 
         return cls(
             environment=environment,
@@ -83,6 +99,7 @@ class Settings:
                 "CLAIM_DESK_LOGIN_RATE_LIMIT_WINDOW_SECONDS",
                 15 * 60,
             ),
+            trusted_hosts=trusted_hosts,
         )
 
 

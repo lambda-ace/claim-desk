@@ -14,6 +14,17 @@ depends_on = None
 
 
 def upgrade() -> None:
+    bind = op.get_bind()
+    boolean_check = (
+        "is_active IS TRUE OR is_active IS FALSE"
+        if bind.dialect.name == "postgresql"
+        else "is_active IN (0,1)"
+    )
+    password_change_check = (
+        "must_change_password IS TRUE OR must_change_password IS FALSE"
+        if bind.dialect.name == "postgresql"
+        else "must_change_password IN (0,1)"
+    )
     op.create_table(
         "user",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -23,8 +34,8 @@ def upgrade() -> None:
         sa.Column("role", sa.String(length=50), nullable=False),
         sa.Column("is_active", sa.Boolean(), nullable=False),
         sa.Column("must_change_password", sa.Boolean(), nullable=False),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint(
             "trim(email) <> '' AND email = lower(email)",
             name="ck_user_email_normalized",
@@ -42,11 +53,11 @@ def upgrade() -> None:
             name="ck_user_role_valid",
         ),
         sa.CheckConstraint(
-            "is_active IN (0,1)",
+            boolean_check,
             name="ck_user_is_active_boolean",
         ),
         sa.CheckConstraint(
-            "must_change_password IN (0,1)",
+            password_change_check,
             name="ck_user_must_change_password_boolean",
         ),
         sa.PrimaryKeyConstraint("id"),
@@ -60,9 +71,9 @@ def upgrade() -> None:
         sa.Column("user_id", sa.Integer(), nullable=False),
         sa.Column("token_hash", sa.String(length=64), nullable=False),
         sa.Column("csrf_token", sa.String(length=255), nullable=False),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
-        sa.Column("expires_at", sa.DateTime(), nullable=False),
-        sa.Column("revoked_at", sa.DateTime(), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint(
             "expires_at > created_at",
             name="ck_usersession_expiration_after_creation",

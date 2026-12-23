@@ -295,5 +295,13 @@ def test_production_cookie_security_configuration(
 ) -> None:
     monkeypatch.setenv("CLAIM_DESK_ENVIRONMENT", "production")
     monkeypatch.setenv("CLAIM_DESK_COOKIE_SECURE", "true")
+    monkeypatch.setenv(
+        "CLAIM_DESK_TRUSTED_ORIGINS",
+        "https://claimdesk.example.test",
+    )
+    monkeypatch.setenv(
+        "CLAIM_DESK_COOKIE_NAME",
+        "__Host-claim_desk_session",
+    )
     settings = Settings.from_environment()
     assert settings.cookie_secure is True

@@ -2,11 +2,11 @@
 
 ## Purpose and status
 
-ClaimDesk is a portfolio full-stack claims-management application using fictional data only. M001-M007 are implemented.
+ClaimDesk is a portfolio full-stack claims-management application using fictional data only. M001-M008 are implemented.
 
 - Frontend: React, TypeScript, Vite, Vitest.
 - Backend: Python, FastAPI, SQLModel, Pydantic.
-- Database: SQLite with Alembic migrations.
+- Database: SQLite locally; PostgreSQL on hosted deployments; Alembic migrations.
 - Authentication: opaque server-side sessions and HTTP-only cookies.
 - Authorization: centralized role dependencies.
 
@@ -81,3 +81,20 @@ M007 is a first-party application security milestone, not a claim of production 
 - Configure backups, restore testing, and incident response.
 - Review reverse-proxy headers and deployment-specific cookie behavior.
 - Add stronger account lockout/recovery workflows only when required.
+
+## M008 production architecture
+
+The Docker build has two stages:
+
+1. Node.js 22 builds the Vite frontend.
+2. Python 3.11 installs backend requirements, copies the backend, and copies the compiled frontend to `backend/static`.
+
+The runtime container is non-root. It runs `backend/scripts/start_production.py`, which validates production configuration, executes `alembic upgrade head`, and then starts Uvicorn on `0.0.0.0:$PORT`.
+
+FastAPI serves static frontend files and `index.html` from the same origin as `/api/v1/*`. API routes take precedence, and missing API paths are not redirected to the React application. The frontend uses relative API paths in production and the local Vite API URL only in development.
+
+Hosted PostgreSQL uses Psycopg 3. `DATABASE_URL` accepts Neon `postgresql://` or `postgres://` URLs and normalizes the SQLAlchemy driver while preserving query parameters. SQLite remains the local default. Production fails if `DATABASE_URL` is missing or not PostgreSQL.
+
+`GET /health` remains a basic liveness check. `GET /ready` queries the database and compares `alembic_version` with the application head. It returns 503 without exposing credentials or exception details.
+
+Production uses exact trusted hostnames derived from trusted origins, secure `__Host-` cookies, trusted-origin validation, CSRF protection, and security headers. Render's proxy headers are accepted by the production startup command; trusted hosts prevent an unapproved Host header.

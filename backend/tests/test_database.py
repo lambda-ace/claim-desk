@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import main
 import pytest
+from app.database import normalize_database_url, resolve_database_url
 from app.models import (
     Claim,
     ClaimStatus,
@@ -331,3 +332,56 @@ def test_health_endpoint_still_works(
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_ready_endpoint_checks_schema_revision(
+    database_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with database_engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO alembic_version (version_num) VALUES ('m007_auth')"
+        )
+    monkeypatch.setattr(main, "engine", database_engine)
+
+    with TestClient(main.app) as client:
+        ready_response = client.get("/ready")
+        assert ready_response.status_code == 200
+        assert ready_response.json() == {"status": "ready"}
+
+        with database_engine.begin() as connection:
+            connection.exec_driver_sql(
+                "UPDATE alembic_version SET version_num='m005_baseline'"
+            )
+        stale_response = client.get("/ready")
+
+    assert stale_response.status_code == 503
+    assert stale_response.json() == {
+        "detail": {
+            "code": "SCHEMA_NOT_READY",
+            "message": "Database schema is not ready",
+        }
+    }
+
+
+def test_database_url_normalization_preserves_parameters() -> None:
+    normalized = normalize_database_url(
+        "postgresql://user:pass@host/db?sslmode=require&channel_binding=require"
+    )
+
+    assert normalized == (
+        "postgresql+psycopg://user:pass@host/db?sslmode=require&channel_binding=require"
+    )
+
+
+def test_production_requires_postgresql_database_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CLAIM_DESK_ENVIRONMENT", "production")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+
+    with pytest.raises(ValueError, match="DATABASE_URL is required"):
+        resolve_database_url()

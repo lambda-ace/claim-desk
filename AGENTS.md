@@ -13,12 +13,13 @@ Technology:
 
 ## Current status
 
-M001-M007 are complete:
+M001-M008 are complete:
 
 - M001-M004.1: foundation, database, REST APIs, frontend, and frontend quality.
 - M005: claim transitions and history.
 - M006: approved amounts and immutable reimbursements.
 - M007: authentication, server-side sessions, CSRF, roles, user management, forced password change, and protected frontend routes.
+- M008: Docker, Render/Neon deployment configuration, PostgreSQL portability, same-origin frontend serving, readiness, and deployment tooling.
 
 ## Working rules
 
@@ -72,6 +73,25 @@ Roles:
 - Use isolated temporary databases for migration tests.
 - Use Decimal and fixed-precision columns for money.
 - Keep reimbursement records immutable.
+- PostgreSQL is the hosted database; SQLite remains the local/test database.
+- Alembic migrations must work from the M005 baseline through current head on both SQLite and PostgreSQL.
+- Historical revision IDs must not be rewritten.
+- Use Psycopg 3 and preserve Neon connection-string parameters.
+- Never log database URLs or credentials.
+
+## Deployment conventions
+
+- Build React and FastAPI into one Docker image.
+- Serve the React build through FastAPI from the same origin.
+- Run migrations before Uvicorn in the production startup command.
+- Never run migrations from FastAPI lifespan.
+- Production requires `DATABASE_URL` and must not silently fall back to SQLite.
+- Production requires HTTPS trusted origins and Secure cookies.
+- Use `__Host-claim_desk_session` as the production cookie name.
+- Bind Uvicorn to `0.0.0.0:$PORT`; do not hardcode a production port.
+- Keep frontend assets in the image and exclude SQLite files, `.env` files, virtual environments, and `node_modules`.
+- Use dashboard-managed secrets for Neon and production origin values.
+- Do not deploy an actual database or create a live service without owner authorization.
 
 ## Frontend conventions
 

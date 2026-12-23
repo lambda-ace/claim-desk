@@ -1,3 +1,4 @@
+import os
 from logging.config import fileConfig
 
 from alembic import context
@@ -12,9 +13,11 @@ target_metadata = SQLModel.metadata
 
 
 def run_migrations_offline() -> None:
-    url = context.get_x_argument(as_dictionary=True).get(
-        "database_url",
-        config.get_main_option("sqlalchemy.url") or DATABASE_URL,
+    url = (
+        context.get_x_argument(as_dictionary=True).get("database_url")
+        or os.getenv("DATABASE_URL")
+        or config.get_main_option("sqlalchemy.url")
+        or DATABASE_URL
     )
     context.configure(
         url=url,
@@ -29,9 +32,11 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     from sqlalchemy import create_engine
 
-    url = context.get_x_argument(as_dictionary=True).get(
-        "database_url",
-        config.get_main_option("sqlalchemy.url") or DATABASE_URL,
+    url = (
+        context.get_x_argument(as_dictionary=True).get("database_url")
+        or os.getenv("DATABASE_URL")
+        or config.get_main_option("sqlalchemy.url")
+        or DATABASE_URL
     )
     connectable = create_engine(url)
 

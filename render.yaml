@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: claimdesk
+    runtime: docker
+    region: frankfurt
+    plan: free
+    autoDeploy: true
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /ready
+    envVars:
+      - key: CLAIM_DESK_ENVIRONMENT
+        value: production
+      - key: CLAIM_DESK_TRUSTED_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: CLAIM_DESK_COOKIE_NAME
+        value: __Host-claim_desk_session
+      - key: CLAIM_DESK_COOKIE_SECURE
+        value: "true"
+      - key: CLAIM_DESK_SESSION_LIFETIME_SECONDS
+        value: "28800"
+      - key: CLAIM_DESK_LOGIN_RATE_LIMIT_MAX
+        value: "5"
+      - key: CLAIM_DESK_LOGIN_RATE_LIMIT_WINDOW_SECONDS
+        value: "900"

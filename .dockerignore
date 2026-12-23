@@ -1,0 +1,11 @@
+.git
+.github
+.env
+.env.*
+**/.venv
+**/__pycache__
+**/*.pyc
+backend/claim_desk.db
+frontend/node_modules
+frontend/dist
+screenshots

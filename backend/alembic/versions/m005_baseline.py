@@ -4,8 +4,8 @@ Revision ID: m005_baseline
 Revises:
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = "m005_baseline"
 down_revision = None
@@ -20,7 +20,7 @@ def upgrade() -> None:
         sa.Column("full_name", sa.String(length=200), nullable=False),
         sa.Column("email", sa.String(length=320), nullable=True),
         sa.Column("phone", sa.String(length=30), nullable=True),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),
     )
 
@@ -31,7 +31,7 @@ def upgrade() -> None:
         sa.Column("policy_number", sa.String(length=64), nullable=False),
         sa.Column("policy_type", sa.String(length=50), nullable=False),
         sa.Column("coverage_limit", sa.Numeric(12, 2), nullable=False),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint(
             "coverage_limit > 0",
             name="ck_insurancepolicy_coverage_limit_positive",
@@ -63,8 +63,8 @@ def upgrade() -> None:
         sa.Column("incident_date", sa.Date(), nullable=False),
         sa.Column("claimed_amount", sa.Numeric(12, 2), nullable=False),
         sa.Column("status", sa.String(length=12), nullable=False),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint(
             "claimed_amount > 0",
             name="ck_claim_claimed_amount_positive",
@@ -90,7 +90,7 @@ def upgrade() -> None:
         sa.Column("claim_id", sa.Integer(), nullable=False),
         sa.Column("previous_status", sa.String(length=12), nullable=True),
         sa.Column("new_status", sa.String(length=12), nullable=False),
-        sa.Column("changed_at", sa.DateTime(), nullable=False),
+        sa.Column("changed_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(
             ["claim_id"],
             ["claim.id"],

@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from collections.abc import Generator
 from pathlib import Path
@@ -16,7 +17,43 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, create_engine
 
 DATABASE_PATH = Path(__file__).resolve().parent.parent / "claim_desk.db"
-DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
+LOCAL_DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
+
+
+def normalize_database_url(database_url: str) -> str:
+    if database_url.startswith("postgres://"):
+        return database_url.replace("postgres://", "postgresql+psycopg://", 1)
+    if database_url.startswith("postgresql://"):
+        return database_url.replace(
+            "postgresql://",
+            "postgresql+psycopg://",
+            1,
+        )
+    if database_url.startswith("postgresql+psycopg2://"):
+        return database_url.replace(
+            "postgresql+psycopg2://",
+            "postgresql+psycopg://",
+            1,
+        )
+    return database_url
+
+
+def resolve_database_url() -> str:
+    environment = os.getenv("CLAIM_DESK_ENVIRONMENT", "development").strip()
+    configured_url = os.getenv("DATABASE_URL")
+    if configured_url:
+        normalized = normalize_database_url(configured_url.strip())
+        if environment.lower() == "production" and not normalized.startswith(
+            "postgresql+psycopg://"
+        ):
+            raise ValueError("DATABASE_URL must be a PostgreSQL URL in production")
+        return normalized
+    if environment.lower() == "production":
+        raise ValueError("DATABASE_URL is required in production")
+    return LOCAL_DATABASE_URL
+
+
+DATABASE_URL = resolve_database_url()
 
 MODEL_CLASSES: tuple[type[SQLModel], ...] = (
     Policyholder,
@@ -39,11 +76,25 @@ def _enable_sqlite_foreign_keys(
 
 
 def create_database_engine(database_url: str) -> Engine:
+    normalized_url = normalize_database_url(database_url)
+    if normalized_url.startswith("sqlite"):
+        engine = create_engine(
+            normalized_url,
+            connect_args={"check_same_thread": False, "timeout": 30},
+        )
+        event.listen(engine, "connect", _enable_sqlite_foreign_keys)
+        return engine
+
+    if not normalized_url.startswith("postgresql+psycopg://"):
+        raise ValueError("Only SQLite and PostgreSQL database URLs are supported")
     engine = create_engine(
-        database_url,
-        connect_args={"check_same_thread": False, "timeout": 30},
+        normalized_url,
+        pool_pre_ping=True,
+        pool_size=5,
+        max_overflow=5,
+        pool_recycle=300,
+        connect_args={"connect_timeout": 10},
     )
-    event.listen(engine, "connect", _enable_sqlite_foreign_keys)
     return engine
 
 

@@ -4,8 +4,8 @@ Revision ID: m006_reimbursement
 Revises: m005_baseline
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = "m006_reimbursement"
 down_revision = "m005_baseline"
@@ -40,7 +40,7 @@ def upgrade() -> None:
         sa.Column("amount", sa.Numeric(12, 2), nullable=False),
         sa.Column("payment_date", sa.Date(), nullable=False),
         sa.Column("payment_reference", sa.String(length=128), nullable=True),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint(
             "amount > 0",
             name="ck_reimbursement_amount_positive",

@@ -1,28 +1,26 @@
 import argparse
 import getpass
-import sqlite3
 import sys
 from pathlib import Path
 
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, select
 
 BACKEND_DIRECTORY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIRECTORY))
 
-from app.database import create_database_engine
+from app.database import create_database_engine, normalize_database_url
 from app.models import User, UserRole
 from app.schemas.auth import normalize_email
 from app.security import hash_password, validate_password
 
 
-def require_m007(database: Path) -> None:
-    if not database.exists():
-        raise RuntimeError("Database file does not exist")
-    connection = sqlite3.connect(database)
-    try:
-        row = connection.execute("SELECT version_num FROM alembic_version").fetchone()
-    finally:
-        connection.close()
+def require_m007(engine: Engine) -> None:
+    with engine.connect() as connection:
+        row = connection.exec_driver_sql(
+            "SELECT version_num FROM alembic_version"
+        ).fetchone()
     if row != ("m007_auth",):
         raise RuntimeError(
             "Database must be migrated to the M007 revision before "
@@ -44,11 +42,11 @@ def prompt_for_admin() -> tuple[str, str, str]:
     return email, full_name, password
 
 
-def bootstrap(database: Path) -> None:
-    require_m007(database)
-    email, full_name, password = prompt_for_admin()
-    engine = create_database_engine(f"sqlite:///{database.as_posix()}")
+def bootstrap_database_url(database_url: str) -> None:
+    engine = create_database_engine(database_url)
     try:
+        require_m007(engine)
+        email, full_name, password = prompt_for_admin()
         with Session(engine) as session:
             active_admin = session.exec(
                 select(User).where(
@@ -74,19 +72,49 @@ def bootstrap(database: Path) -> None:
         engine.dispose()
 
 
+def bootstrap(database: Path) -> None:
+    if not database.exists():
+        raise RuntimeError("Database file does not exist")
+    bootstrap_database_url(f"sqlite:///{database.as_posix()}")
+
+
+def prompt_for_database_url() -> str:
+    database_url = getpass.getpass(
+        "Neon PostgreSQL connection string (input hidden): "
+    ).strip()
+    normalized = normalize_database_url(database_url)
+    if not normalized.startswith("postgresql+psycopg://"):
+        raise ValueError("Remote bootstrap requires a PostgreSQL connection string")
+    return normalized
+
+
+def bootstrap_remote() -> None:
+    database_url = prompt_for_database_url()
+    bootstrap_database_url(database_url)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Create the initial ClaimDesk administrator",
     )
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
         "--database",
         type=Path,
         default=BACKEND_DIRECTORY / "claim_desk.db",
     )
+    source.add_argument(
+        "--remote",
+        action="store_true",
+        help="prompt for a Neon PostgreSQL connection string",
+    )
     args = parser.parse_args()
     try:
-        bootstrap(args.database.resolve())
-    except (RuntimeError, ValueError) as error:
+        if args.remote:
+            bootstrap_remote()
+        else:
+            bootstrap(args.database.resolve())
+    except (RuntimeError, ValueError, SQLAlchemyError) as error:
         print(f"Error: {error}", file=sys.stderr)
         raise SystemExit(1) from None
     print("Initial administrator created.")

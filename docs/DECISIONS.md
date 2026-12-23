@@ -63,3 +63,27 @@ The initial limiter is process-local and documented as unsuitable for multi-inst
 **Status:** Accepted
 
 M007 implements application-level authentication and authorization. HTTPS, production secrets, monitoring, backups, shared rate limiting, and deployment review remain operational requirements.
+
+## D037 — Use Render and Neon for the portfolio deployment
+
+**Status:** Accepted
+
+Use Render's Docker Web Service Free plan and a separate Neon PostgreSQL Free database. Render PostgreSQL is intentionally avoided because its free instances expire after 30 days. This is a portfolio/demo architecture, not a financial production datastore.
+
+## D038 — Serve the frontend and API from one origin
+
+**Status:** Accepted
+
+Build the React application into the backend Docker image and serve it through FastAPI. This removes production cross-origin cookies/CORS requirements and keeps `/api/v1/*`, `/health`, `/ready`, `/docs`, and `/openapi.json` under the same HTTPS origin.
+
+## D039 — Use PostgreSQL in hosted deployment and SQLite locally
+
+**Status:** Accepted
+
+Hosted deployment uses Neon PostgreSQL through Psycopg 3. Local development and tests retain SQLite. Alembic migrations must be portable across both engines, with dialect-specific operations only where required.
+
+## D040 — Keep migrations as an explicit release step
+
+**Status:** Accepted
+
+The initial free Render instance runs `alembic upgrade head` before Uvicorn. This is safe for one deployment instance. Later paid multi-instance deployments should use a dedicated migration/release step to avoid concurrent migrations.

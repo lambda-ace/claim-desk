@@ -4,7 +4,7 @@ ClaimDesk is a full-stack insurance claims-management portfolio application buil
 
 ## Project status
 
-M001-M007 are implemented:
+M001-M008 are implemented:
 
 - M001: FastAPI/React foundation and health check.
 - M002: SQLModel database and core entities.
@@ -14,6 +14,7 @@ M001-M007 are implemented:
 - M005: claim transitions and status history.
 - M006: approved amounts, immutable reimbursements, and reconciliation.
 - M007: secure server-side sessions, Argon2id passwords, CSRF protection, roles, user administration, protected frontend routes, and forced password change.
+- M008: production Docker packaging, Render/Neon configuration, PostgreSQL portability, same-origin static serving, readiness checks, and deployment tooling.
 
 `GET /health` remains public. All business APIs require authentication.
 
@@ -25,7 +26,7 @@ M001-M007 are implemented:
 | Frontend tests | Vitest, React Testing Library, jest-dom, jsdom |
 | Backend | Python, FastAPI |
 | Data layer | SQLModel |
-| Database | SQLite |
+| Database | SQLite locally; PostgreSQL on hosted deployments |
 | Schema migrations | Alembic |
 | Password hashing | `pwdlib[argon2]` |
 
@@ -197,3 +198,16 @@ npm run build
 ## Operational security limitations
 
 M007 is application-level security, not a production-security certification. Production deployments must additionally configure HTTPS, secret management, backups, monitoring, incident response, shared rate-limit storage, and deployment-specific reverse-proxy/security review.
+
+## Hosted deployment
+
+The production architecture uses one Docker image containing the React build and FastAPI. FastAPI serves the frontend and API from the same HTTPS origin. The hosted database is Neon PostgreSQL; local development continues to use SQLite.
+
+- Render Blueprint: [`render.yaml`](render.yaml)
+- Docker image: [`Dockerfile`](Dockerfile)
+- Detailed guide: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
+- Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+
+Live URL placeholder: `<render-service-url>` (not yet provisioned).
+
+The production startup command validates configuration, runs `alembic upgrade head`, and only then starts Uvicorn. Render health checks use `/ready`, which verifies database connectivity and the Alembic head. Do not claim a live deployment until Render and Neon have been created and verified.

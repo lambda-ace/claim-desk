@@ -1,16 +1,18 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-
 from app.api import (
+    auth_router,
     claims_router,
     policies_router,
     policyholders_router,
     reimbursements_router,
+    users_router,
 )
+from app.config import settings
 from app.database import engine  # noqa: F401
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 
 @asynccontextmanager
@@ -28,19 +30,18 @@ app = FastAPI(
 # Allow the local React development server to access this API.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=list(settings.trusted_origins),
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Accept", "Content-Type", "X-CSRF-Token"],
 )
 
 app.include_router(policyholders_router)
 app.include_router(reimbursements_router)
 app.include_router(policies_router)
 app.include_router(claims_router)
+app.include_router(auth_router)
+app.include_router(users_router)
 
 
 @app.get("/health", tags=["System"])

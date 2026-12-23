@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "../components/ui/Icon";
+import type { AuthUser } from "../services/api";
 
 export type AppView =
   | "overview"
   | "policyholders"
   | "policies"
   | "claims"
-  | "reimbursements";
+  | "reimbursements"
+  | "users";
 
 interface AppShellProps {
   activeView: AppView;
@@ -14,6 +16,8 @@ interface AppShellProps {
   connectionError: string | null;
   onNavigate: (view: AppView) => void;
   onCheckConnection: () => void;
+  currentUser: AuthUser;
+  onLogout: () => void;
   children: ReactNode;
 }
 
@@ -21,6 +25,7 @@ const navigation: {
   view: AppView;
   label: string;
   icon: IconName;
+  adminOnly?: boolean;
 }[] = [
   { view: "overview", label: "Overview", icon: "overview" },
   { view: "policyholders", label: "Policyholders", icon: "policyholders" },
@@ -31,6 +36,7 @@ const navigation: {
     label: "Reimbursements",
     icon: "reimbursements",
   },
+  { view: "users", label: "User administration", icon: "policyholders", adminOnly: true },
 ];
 
 const viewTitles: Record<AppView, { eyebrow: string; title: string }> = {
@@ -42,6 +48,7 @@ const viewTitles: Record<AppView, { eyebrow: string; title: string }> = {
     eyebrow: "Financial records",
     title: "Reimbursements",
   },
+  users: { eyebrow: "Administration", title: "User administration" },
 };
 
 export function AppShell({
@@ -50,6 +57,8 @@ export function AppShell({
   connectionError,
   onNavigate,
   onCheckConnection,
+  currentUser,
+  onLogout,
   children,
 }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -92,7 +101,12 @@ export function AppShell({
 
         <nav aria-label="Primary navigation">
           <span className="nav-label">Workspace</span>
-          {navigation.map(({ view, label, icon }) => (
+          {navigation
+            .filter(
+              ({ adminOnly }) =>
+                !adminOnly || currentUser.role === "admin",
+            )
+            .map(({ view, label, icon }) => (
             <button
               key={view}
               type="button"
@@ -103,7 +117,7 @@ export function AppShell({
               <Icon name={icon} />
               <span>{label}</span>
             </button>
-          ))}
+            ))}
         </nav>
 
         <div className="sidebar-footer">
@@ -134,6 +148,17 @@ export function AppShell({
             <h1>{viewTitles[activeView].title}</h1>
           </div>
           <div className="header-actions">
+            <div className="user-summary">
+              <strong>{currentUser.full_name}</strong>
+              <span>{currentUser.role.replace("_", " ")}</span>
+            </div>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={onLogout}
+            >
+              Logout
+            </button>
             <button
               type="button"
               className={`connection-pill ${connectionStatus}`}

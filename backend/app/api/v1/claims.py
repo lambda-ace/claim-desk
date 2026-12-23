@@ -1,8 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
-from sqlmodel import Session
-
+from app.api.dependencies import (
+    require_business_user,
+    require_claims_handler,
+    require_csrf,
+)
 from app.database import get_session
 from app.models import ClaimStatus
 from app.schemas import (
@@ -22,11 +24,22 @@ from app.services import (
     transition_claim,
     update_claim,
 )
+from fastapi import APIRouter, Depends, Query
+from sqlmodel import Session
 
-router = APIRouter(prefix="/api/v1/claims", tags=["Claims"])
+router = APIRouter(
+    prefix="/api/v1/claims",
+    tags=["Claims"],
+    dependencies=[Depends(require_business_user)],
+)
 
 
-@router.post("", status_code=201, response_model=ClaimRead)
+@router.post(
+    "",
+    status_code=201,
+    response_model=ClaimRead,
+    dependencies=[Depends(require_claims_handler), Depends(require_csrf)],
+)
 def create_claim_endpoint(
     payload: ClaimCreate,
     session: Annotated[Session, Depends(get_session)],
@@ -67,7 +80,11 @@ def get_claim_endpoint(
     return claim_to_read(claim)
 
 
-@router.patch("/{claim_id}", response_model=ClaimRead)
+@router.patch(
+    "/{claim_id}",
+    response_model=ClaimRead,
+    dependencies=[Depends(require_claims_handler), Depends(require_csrf)],
+)
 def update_claim_endpoint(
     claim_id: int,
     payload: ClaimPatch,
@@ -77,7 +94,11 @@ def update_claim_endpoint(
     return claim_to_read(claim)
 
 
-@router.post("/{claim_id}/transitions", response_model=ClaimRead)
+@router.post(
+    "/{claim_id}/transitions",
+    response_model=ClaimRead,
+    dependencies=[Depends(require_claims_handler), Depends(require_csrf)],
+)
 def transition_claim_endpoint(
     claim_id: int,
     payload: ClaimTransition,

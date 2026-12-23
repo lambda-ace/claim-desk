@@ -1,14 +1,8 @@
 from datetime import date
 from decimal import Decimal
 
-import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import inspect
-from sqlalchemy.engine import Engine
-from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, select
-
 import main
+import pytest
 from app.models import (
     Claim,
     ClaimStatus,
@@ -16,6 +10,11 @@ from app.models import (
     InsurancePolicy,
     Policyholder,
 )
+from fastapi.testclient import TestClient
+from sqlalchemy import inspect
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, select
 
 
 def test_database_tables_are_created(database_engine: Engine) -> None:
@@ -27,6 +26,8 @@ def test_database_tables_are_created(database_engine: Engine) -> None:
         "insurancepolicy",
         "policyholder",
         "reimbursement",
+        "user",
+        "user_session",
     }
 
 

@@ -1,150 +1,78 @@
 # ClaimDesk Data Model
 
-## 1. Purpose and status
-
-This document describes the initial persistent data model implemented in Milestone 002.
-
-Milestone 003 uses these existing entities and constraints without changing the database schema. The API creates policyholders, policies, and claims; policy associations and unique identifiers are enforced by the existing foreign keys and unique constraints.
-
-Milestone 005 added status history behavior without schema changes. Milestone 006 adds `approved_amount` to claims and status history and introduces the immutable `Reimbursement` ledger.
-
-The backend currently defines four SQLModel table models:
-
-| Entity | Purpose | Status |
-|---|---|---|
-| Policyholder | A fictional person or organization associated with policies | Implemented |
-| InsurancePolicy | A policy under which claims may be submitted | Implemented |
-| Claim | A reported incident and its claim-management details | Implemented |
-| ClaimStatusHistory | A record of changes to a claim's status | Implemented |
-| Reimbursement | An immutable payment ledger entry associated with a claim | Implemented |
-
-Use fictional sample data only.
-
-## 2. Relationships
+## Relationships
 
 ```text
+User 1 ───── many UserSession
 Policyholder 1 ───── many InsurancePolicy
 InsurancePolicy 1 ─ many Claim
 Claim 1 ──────────── many ClaimStatusHistory
 Claim 1 ──────────── many Reimbursement
 ```
 
-All relationships use database foreign keys. SQLite foreign-key enforcement is enabled for each connection. Deletion is restrictive so the database does not silently remove related records.
+Foreign keys are restrictive. User or business-history deletion is not implemented.
 
-## 3. Implemented entities
+## User
+
+| Field | Constraints |
+|---|---|
+| `id` | Integer primary key |
+| `email` | Required, normalized lowercase, unique, maximum 320 |
+| `full_name` | Required, 1-200 characters |
+| `password_hash` | Required Argon2id hash, never exposed |
+| `role` | `admin`, `claims_handler`, `finance`, or `read_only` |
+| `is_active` | Boolean, default true |
+| `must_change_password` | Boolean, default false |
+| `created_at` | UTC timestamp |
+| `updated_at` | UTC timestamp |
+
+Email normalization occurs before persistence. Public schemas never expose `password_hash`.
+
+## UserSession
+
+| Field | Constraints |
+|---|---|
+| `id` | Integer primary key |
+| `user_id` | Required foreign key to `user.id`, restrictive |
+| `token_hash` | SHA-256 hash of opaque token, unique |
+| `csrf_token` | Server-side session-bound CSRF token |
+| `created_at` | UTC timestamp |
+| `expires_at` | UTC timestamp, eight hours after creation |
+| `revoked_at` | Nullable UTC timestamp |
+
+Raw session tokens and CSRF tokens are never stored in the database. Session lookup uses the SHA-256 token hash. Expired, revoked, or inactive-user sessions are rejected.
+
+## Existing business entities
 
 ### Policyholder
 
-| Field | Type | Constraints |
-|---|---|---|
-| `id` | Integer | Primary key |
-| `full_name` | String | Required, 1-200 characters |
-| `email` | Optional string | Maximum 320 characters |
-| `phone` | Optional string | Maximum 30 characters |
-| `created_at` | UTC timestamp | Required, defaults to the current UTC time |
-
-The `policies` relationship returns all policies owned by the policyholder.
+`id`, `full_name`, `email`, `phone`, `created_at`.
 
 ### InsurancePolicy
 
-| Field | Type | Constraints |
-|---|---|---|
-| `id` | Integer | Primary key |
-| `policyholder_id` | Integer | Required foreign key to `Policyholder.id`, indexed |
-| `policy_number` | String | Required, unique, indexed, 1-64 characters |
-| `policy_type` | String | Required, 1-50 characters |
-| `coverage_limit` | Decimal | Required, positive, precision 12, scale 2 |
-| `created_at` | UTC timestamp | Required, defaults to the current UTC time |
-
-The `policyholder` relationship resolves the owning policyholder. The `claims` relationship returns the policy's claims.
+`id`, `policyholder_id`, `policy_number`, `policy_type`, `coverage_limit`, `created_at`. Policy number is unique.
 
 ### Claim
 
-| Field | Type | Constraints |
-|---|---|---|
-| `id` | Integer | Primary key |
-| `policy_id` | Integer | Required foreign key to `InsurancePolicy.id`, indexed |
-| `claim_number` | String | Required, unique, indexed, 1-64 characters |
-| `incident_date` | Date | Required |
-| `claimed_amount` | Decimal | Required, positive, precision 12, scale 2 |
-| `approved_amount` | Optional Decimal | Nullable for legacy records; positive, precision 12, scale 2, no greater than `claimed_amount` |
-| `status` | ClaimStatus enum | Required, defaults to `submitted` |
-| `created_at` | UTC timestamp | Required, defaults to the current UTC time |
-| `updated_at` | UTC timestamp | Required, defaults to the current UTC time |
+`id`, `policy_id`, `claim_number`, `incident_date`, `claimed_amount`, nullable `approved_amount`, `status`, `created_at`, `updated_at`.
 
-The `policy` relationship resolves the associated insurance policy. The `status_history` relationship returns status-history entries for the claim.
-The `reimbursements` relationship returns the claim's immutable payment ledger.
+Claim amounts use fixed-precision `Numeric(12,2)` and Decimal calculations.
 
 ### ClaimStatusHistory
 
-| Field | Type | Constraints |
-|---|---|---|
-| `id` | Integer | Primary key |
-| `claim_id` | Integer | Required foreign key to `Claim.id`, indexed |
-| `previous_status` | Optional ClaimStatus | Null for the initial status entry |
-| `new_status` | ClaimStatus | Required |
-| `approved_amount` | Optional Decimal | Approval snapshot; nullable for non-approval events |
-| `changed_at` | UTC timestamp | Required, defaults to the current UTC time |
-
-The `claim` relationship resolves the associated claim.
-
-History entries are ordered by `changed_at` and then `id` for deterministic chronological retrieval. Initial entries have a null `previous_status`; older claims without history remain valid and are not assigned fabricated events.
+`id`, `claim_id`, `previous_status`, `new_status`, `approved_amount`, `changed_at`.
 
 ### Reimbursement
 
-| Field | Type | Constraints |
-|---|---|---|
-| `id` | Integer | Primary key |
-| `claim_id` | Integer | Required foreign key to `Claim.id`, indexed, restrictive delete |
-| `amount` | Decimal | Required, positive, precision 12, scale 2 |
-| `payment_date` | Date | Required |
-| `payment_reference` | Optional string | Maximum 128 characters; blank values normalize to null |
-| `created_at` | UTC timestamp | Required |
+`id`, `claim_id`, `amount`, `payment_date`, `payment_reference`, `created_at`.
 
-The unique constraint `(claim_id, payment_reference)` prevents duplicate non-empty references within a claim. SQLite permits multiple null references.
+Reimbursement records are immutable. `(claim_id,payment_reference)` is unique for non-empty references.
 
-## 4. Claim statuses
+## Database behavior
 
-The centrally defined status values are:
-
-- `submitted`
-- `under_review`
-- `approved`
-- `rejected`
-- `closed`
-
-The initial claim status is `submitted`.
-
-The backend transition matrix permits:
-
-- `submitted` → `under_review`
-- `under_review` → `approved` or `rejected`
-- `approved` → `closed` only when the approved amount has been fully reimbursed
-- `rejected` → `closed`
-- `closed` → no further transitions
-
-## 5. Database behavior
-
-- Alembic creates and upgrades the schema. FastAPI startup does not create or upgrade tables.
-- The development database is `backend/claim_desk.db`.
-- Tests use isolated temporary SQLite database files.
-- Unique constraints reject duplicate policy numbers and claim numbers.
-- Positive check constraints reject zero or negative coverage limits, claimed amounts, approved amounts, and reimbursement amounts.
-- Foreign keys prevent orphaned policies, claims, and status-history records.
-- Claim creation and initial-history insertion commit together.
-- Approval amount and status/history insertion commit together.
-- Reimbursement creation uses `BEGIN IMMEDIATE` and a conditional claim update plus ledger insert in one transaction.
-- Status updates and subsequent-history insertion commit together.
-- Conditional status updates prevent stale requests from creating inconsistent history.
-- Alembic tracks the M005 baseline and M006 revision. Existing M005 databases are verified and stamped before the M006 revision is applied.
-
-## 6. Financial calculations and legacy claims
-
-For a claim:
-
-- `total_reimbursed` is the database SUM of reimbursement amounts.
-- `remaining_amount` is `approved_amount - total_reimbursed`, never negative.
-- `not_approved` applies when approved amount is null.
-- `not_reimbursed`, `partially_reimbursed`, or `fully_reimbursed` applies when approved amount exists.
-
-Existing approved/closed claims with no approved amount are preserved. They cannot receive reimbursements and are reconciled only by the explicit CSV utility; the utility never copies claimed amount or infers historical decisions.
+- SQLite foreign-key enforcement is enabled per connection.
+- Alembic creates/upgrades schema; startup does not.
+- M007 adds `user` and `user_session`.
+- Role values and boolean fields have database constraints.
+- Password hashes and session token hashes are stored, never plaintext credentials.
+- Reimbursement writes serialize SQLite transactions and prevent overpayments.

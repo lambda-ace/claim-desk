@@ -1,6 +1,9 @@
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ??
-  "http://127.0.0.1:8000";
+  "http://localhost:8000";
+
+let csrfToken: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
 
 export interface HealthResponse {
   status: string;
@@ -131,6 +134,50 @@ export interface ReimbursementCreatePayload {
   payment_reference?: string;
 }
 
+export type UserRole =
+  | "admin"
+  | "claims_handler"
+  | "finance"
+  | "read_only";
+
+export interface AuthUser {
+  id: number;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  is_active: boolean;
+  must_change_password: boolean;
+}
+
+export interface UserRead extends AuthUser {
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface ChangePasswordPayload {
+  current_password?: string;
+  new_password: string;
+  confirm_password: string;
+}
+
+export interface UserCreatePayload {
+  email: string;
+  full_name: string;
+  temporary_password: string;
+  role: UserRole;
+}
+
+export interface UserPatchPayload {
+  full_name?: string;
+  role?: UserRole;
+  is_active?: boolean;
+}
+
 export interface ListParams {
   offset?: number;
   limit?: number;
@@ -166,6 +213,10 @@ function getErrorDetail(body: unknown): string {
 
   const detail = body.detail;
 
+  if (isRecord(detail) && typeof detail.message === "string") {
+    return detail.message;
+  }
+
   if (typeof detail === "string") {
     return detail;
   }
@@ -189,22 +240,46 @@ async function requestJson<T>(
   path: string,
   options?: RequestInit,
 ): Promise<T> {
+  const method = (options?.method ?? "GET").toUpperCase();
+  const csrfHeaders =
+    ["POST", "PATCH", "PUT", "DELETE"].includes(method) && csrfToken
+      ? { "X-CSRF-Token": csrfToken }
+      : {};
+  const headers = new Headers(options?.headers);
+  headers.set("Accept", "application/json");
+  if (options?.body) headers.set("Content-Type", "application/json");
+  if (csrfHeaders["X-CSRF-Token"]) {
+    headers.set("X-CSRF-Token", csrfHeaders["X-CSRF-Token"]);
+  }
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
-    headers: {
-      Accept: "application/json",
-      ...(options?.body ? { "Content-Type": "application/json" } : {}),
-      ...options?.headers,
-    },
+    credentials: "include",
+    headers,
   });
 
   const body = (await response.json()) as unknown;
 
   if (!response.ok) {
+    if (response.status === 401) {
+      clearCsrfToken();
+      unauthorizedHandler?.();
+    }
     throw new ApiError(getErrorDetail(body), response.status);
   }
 
   return body as T;
+}
+
+export function setCsrfToken(token: string): void {
+  csrfToken = token;
+}
+
+export function clearCsrfToken(): void {
+  csrfToken = null;
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
 }
 
 function buildQuery(params: object): string {
@@ -222,6 +297,73 @@ function buildQuery(params: object): string {
 
 export async function checkApiHealth(): Promise<HealthResponse> {
   return requestJson<HealthResponse>("/health");
+}
+
+export async function login(payload: LoginPayload): Promise<AuthUser> {
+  const response = await requestJson<{ user: AuthUser }>(
+    "/api/v1/auth/login",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+  return response.user;
+}
+
+export async function getCurrentUser(): Promise<AuthUser> {
+  return requestJson<AuthUser>("/api/v1/auth/me");
+}
+
+export async function fetchCsrfToken(): Promise<string> {
+  const response = await requestJson<{ csrf_token: string }>(
+    "/api/v1/auth/csrf",
+  );
+  setCsrfToken(response.csrf_token);
+  return response.csrf_token;
+}
+
+export async function logout(): Promise<void> {
+  await requestJson<{ detail: string }>("/api/v1/auth/logout", {
+    method: "POST",
+  });
+  clearCsrfToken();
+}
+
+export async function changePassword(
+  payload: ChangePasswordPayload,
+): Promise<void> {
+  await requestJson<{ detail: string }>("/api/v1/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  clearCsrfToken();
+}
+
+export async function listUsers(
+  params: ListParams = {},
+): Promise<PaginatedResponse<UserRead>> {
+  return requestJson<PaginatedResponse<UserRead>>(
+    `/api/v1/users${buildQuery(params)}`,
+  );
+}
+
+export async function createUser(
+  payload: UserCreatePayload,
+): Promise<UserRead> {
+  return requestJson<UserRead>("/api/v1/users", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateUser(
+  userId: number,
+  payload: UserPatchPayload,
+): Promise<UserRead> {
+  return requestJson<UserRead>(`/api/v1/users/${userId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function listPolicyholders(

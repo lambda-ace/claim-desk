@@ -1,8 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
-from sqlmodel import Session
-
+from app.api.dependencies import (
+    require_business_user,
+    require_claims_handler,
+    require_csrf,
+)
 from app.database import get_session
 from app.schemas import (
     InsurancePolicyCreate,
@@ -10,11 +12,22 @@ from app.schemas import (
     PaginatedResponse,
 )
 from app.services import create_policy, get_policy, list_policies
+from fastapi import APIRouter, Depends, Query
+from sqlmodel import Session
 
-router = APIRouter(prefix="/api/v1/policies", tags=["Insurance policies"])
+router = APIRouter(
+    prefix="/api/v1/policies",
+    tags=["Insurance policies"],
+    dependencies=[Depends(require_business_user)],
+)
 
 
-@router.post("", status_code=201, response_model=InsurancePolicyRead)
+@router.post(
+    "",
+    status_code=201,
+    response_model=InsurancePolicyRead,
+    dependencies=[Depends(require_claims_handler), Depends(require_csrf)],
+)
 def create_policy_endpoint(
     payload: InsurancePolicyCreate,
     session: Annotated[Session, Depends(get_session)],

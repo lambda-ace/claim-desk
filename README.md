@@ -1,77 +1,43 @@
 # ClaimDesk
 
-ClaimDesk is a full-stack insurance claims management portfolio application built with Python, FastAPI, React, and TypeScript. It models a fictional claims workflow, including claim registration, review, status tracking, and reimbursement records.
-
-The project emphasizes clean architecture, reliable data management, and practical business workflows. It uses only synthetic data and does not reproduce any proprietary insurance software, branding, or workflows.
+ClaimDesk is a full-stack insurance claims-management portfolio application built with React, TypeScript, Vite, Python, FastAPI, SQLModel, SQLite, and Alembic. It uses only fictional data.
 
 ## Project status
 
-M001 through M006 are complete:
+M001-M007 are implemented:
 
-- M001 established the FastAPI backend and React frontend, including a working `GET /health` request from the frontend and a displayed backend connection status.
-- M002 added the SQLModel database layer, automatic SQLite initialization at FastAPI startup, and four implemented entities: policyholder, insurance policy, claim, and claim-status history.
-- M003 added versioned REST endpoints for policyholders, insurance policies, and claims, including pagination, filtering, validation, and claim PATCH updates.
-- M004 added a responsive React frontend for viewing and creating policyholders, policies, and claims, filtering records, paginating lists, and editing permitted claim fields.
-- M004.1 separated the frontend into routing, layout, feature, reusable UI, utility, and service modules; added a claims-by-status dashboard overview; introduced deterministic Vitest/React Testing Library coverage; centralized EUR display formatting; and improved responsive and keyboard behavior.
-- M005 added backend-enforced claim-status transitions, atomic initial and subsequent status-history recording, paginated history retrieval, backend-derived permitted next statuses, and a frontend claim activity timeline with status controls.
-- M006 adds approved amounts, immutable reimbursement records, exact Decimal financial calculations, database-safe overpayment prevention, full/partial reimbursement summaries, claim closure safeguards, Alembic migrations, legacy approved-claim reconciliation, a reimbursement management page, and dashboard financial totals.
-- The FastAPI backend exposes `GET /health` and returns `{"status": "ok"}`.
-- FastAPI provides interactive API documentation at `/docs`.
-- The backend permits local frontend requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
+- M001: FastAPI/React foundation and health check.
+- M002: SQLModel database and core entities.
+- M003: versioned policyholder, policy, and claim APIs.
+- M004: responsive claims-management frontend.
+- M004.1: frontend architecture, tests, and dashboard totals.
+- M005: claim transitions and status history.
+- M006: approved amounts, immutable reimbursements, and reconciliation.
+- M007: secure server-side sessions, Argon2id passwords, CSRF protection, roles, user administration, protected frontend routes, and forced password change.
 
-Authentication and authorization are not implemented.
-
-The repository documentation clearly separates implemented functionality from planned work.
+`GET /health` remains public. All business APIs require authentication.
 
 ## Technology
 
 | Area | Technology |
-| --- | --- |
+|---|---|
 | Frontend | React, TypeScript, Vite |
 | Frontend tests | Vitest, React Testing Library, jest-dom, jsdom |
 | Backend | Python, FastAPI |
 | Data layer | SQLModel |
-| Development database | SQLite |
-| Backend tests | Pytest |
-
-## Repository layout
-
-```text
-ClaimDesk/
-├── backend/
-│   ├── app/
-│   │   ├── api/v1/
-│   │   ├── database.py
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   └── services/
-│   ├── main.py
-│   ├── requirements.txt
-│   └── tests/
-├── frontend/
-│   ├── src/
-│   ├── package.json
-│   └── vite.config.ts
-├── docs/
-│   ├── API.md
-│   ├── ARCHITECTURE.md
-│   ├── DATA_MODEL.md
-│   └── DECISIONS.md
-├── AGENTS.md
-└── README.md
-```
+| Database | SQLite |
+| Schema migrations | Alembic |
+| Password hashing | `pwdlib[argon2]` |
 
 ## Prerequisites
 
-- Python 3.11 or newer
-- Node.js 20.19 or newer (or Node.js 22.12 or newer)
-- npm
+- Python 3.11 or newer.
+- Node.js 20.19 or newer (or 22.12+).
+- npm.
 
 ## Local setup
 
-Run the backend and frontend in separate terminals from the repository root.
-
-### 1. Create a Python virtual environment
+### 1. Create the Python environment
 
 Windows PowerShell:
 
@@ -82,7 +48,7 @@ python -m pip install --upgrade pip
 python -m pip install -r backend/requirements.txt
 ```
 
-macOS or Linux:
+macOS/Linux:
 
 ```bash
 python -m venv backend/.venv
@@ -91,167 +57,143 @@ python -m pip install --upgrade pip
 python -m pip install -r backend/requirements.txt
 ```
 
-### 2. Migrate the database
+### 2. Configure local authentication
 
-The application does not create or upgrade database tables during startup. Run Alembic before starting the backend.
+Copy `frontend/.env.example` to `frontend/.env` and keep:
 
-For a fresh database, from `backend/`:
+```text
+VITE_API_BASE_URL=http://localhost:8000
+```
+
+Set backend environment variables for local development:
 
 ```powershell
+$env:CLAIM_DESK_ENVIRONMENT = "development"
+$env:CLAIM_DESK_TRUSTED_ORIGINS = "http://localhost:5173"
+$env:CLAIM_DESK_COOKIE_NAME = "claim_desk_session"
+$env:CLAIM_DESK_COOKIE_SECURE = "false"
+$env:CLAIM_DESK_SESSION_LIFETIME_SECONDS = "28800"
+```
+
+Use `CLAIM_DESK_COOKIE_SECURE=true` for HTTPS production. Production must not set Secure=false.
+
+### 3. Migrate the database
+
+FastAPI startup does not create or upgrade tables.
+
+Fresh database:
+
+```powershell
+cd backend
 python -m alembic -c alembic.ini -x database_url=sqlite:///C:/absolute/path/to/claim_desk.db upgrade head
 ```
 
-The documented default database is `backend/claim_desk.db`. Use an isolated temporary database for migration testing.
+Existing M006 database:
 
-For an existing M005 database:
-
-1. Stop both application servers.
-2. Back up the SQLite database file.
-3. Run the read-only compatibility check:
+1. Stop the servers.
+2. Back up the database.
+3. Run:
 
 ```powershell
-python scripts/check_m005_schema.py --database claim_desk.db
-```
-
-4. If the check passes, stamp the existing database at the M005 baseline without changing business tables:
-
-```powershell
-python -m alembic -c alembic.ini -x database_url=sqlite:///C:/absolute/path/to/claim_desk.db stamp m005_baseline
-```
-
-5. Apply M006:
-
-```powershell
+cd backend
 python -m alembic -c alembic.ini -x database_url=sqlite:///C:/absolute/path/to/claim_desk.db upgrade head
 ```
 
-The compatibility check refuses incompatible schemas. Do not use the stamp command on an unverified database.
+Do not migrate the actual developer database automatically. Use isolated databases for migration tests.
 
-### 3. Start the backend
+### 4. Create the initial administrator
 
-With the virtual environment active:
+From `backend/`, with the database migrated to M007:
 
-```bash
-python -m uvicorn main:app --reload --app-dir backend
+```powershell
+python scripts/bootstrap_admin.py --database claim_desk.db
 ```
 
-The backend is available at:
+The command prompts for email, full name, password, and confirmation. It refuses to create another initial administrator if an active administrator already exists. It never prints credentials.
 
-- API: `http://127.0.0.1:8000`
-- Health check: `http://127.0.0.1:8000/health`
-- Swagger UI: `http://127.0.0.1:8000/docs`
-- OpenAPI schema: `http://127.0.0.1:8000/openapi.json`
+The bootstrap account is forced to change its password on first login.
 
-### 4. Start the frontend
+### 5. Start the servers
 
-In another terminal:
+Backend:
 
-```bash
+```powershell
+cd backend
+python -m uvicorn main:app --reload
+```
+
+Frontend:
+
+```powershell
 cd frontend
 npm ci
 npm run dev
 ```
 
-Vite prints the local frontend URL, normally `http://localhost:5173`.
+The local URLs are:
 
-## Development checks
+- API: `http://localhost:8000`
+- Frontend: `http://localhost:5173`
+- Swagger: `http://localhost:8000/docs`
 
-Frontend build and lint:
+Do not mix `localhost` and `127.0.0.1` for the frontend/API cookie flow.
 
-```bash
-cd frontend
-npm run build
-npm run lint
-```
+## Login and user creation
 
-Frontend tests:
+Login at the frontend with the provisioned administrator account. The account must change its temporary password before accessing business features.
 
-```bash
-cd frontend
-npm run test:run
-```
+Administrators can create users from the User administration page. New accounts receive `must_change_password=true`. Accounts can be activated/deactivated and roles changed with confirmation.
 
-Use `npm run test` for Vitest watch mode during development.
+Roles:
 
-Backend tests:
+- `admin`: all operations and user management.
+- `claims_handler`: policyholder/policy/claim management and claim transitions.
+- `finance`: reimbursement creation and read access.
+- `read_only`: read-only access.
 
-```bash
+## Security behavior
+
+- Opaque random session tokens are stored in HTTP-only cookies.
+- Only SHA-256 token hashes are stored server-side.
+- Passwords use Argon2id.
+- Sessions expire after eight hours and can be revoked.
+- Unsafe requests require session-bound `X-CSRF-Token`.
+- Login validates trusted browser origins.
+- CORS uses explicit trusted origins and credentials.
+- Deactivation revokes all sessions for that user.
+- Password change revokes all sessions.
+- No credentials or session tokens are stored in browser storage.
+
+The login limiter is process-local. Multi-instance deployments require shared rate-limit storage.
+
+## Checks
+
+Backend:
+
+```powershell
 python -m pytest backend/tests
+python -m ruff check backend
+python -m ruff format --check backend
+python -m compileall -q backend/app backend/main.py backend/scripts
 ```
 
-Backend lint and formatting checks:
-
-```bash
-backend/.venv/Scripts/python.exe -m ruff check backend
-backend/.venv/Scripts/python.exe -m ruff format --check backend
-```
-
-The backend uses `backend/claim_desk.db` after migration. Generated SQLite database files are excluded by `.gitignore`.
-
-## Currency display
-
-ClaimDesk is a demo application. Monetary values are displayed in EUR with two decimal places using `Intl.NumberFormat`; backend values and calculations remain unchanged. This convention applies to dashboard, table, form-prefix, and detail displays.
-
-## API
-
-Implemented API areas:
-
-| Area | Paths |
-| --- | --- |
-| System | `GET /health` |
-| Policyholders | `POST /api/v1/policyholders`, `GET /api/v1/policyholders`, `GET /api/v1/policyholders/{policyholder_id}` |
-| Policies | `POST /api/v1/policies`, `GET /api/v1/policies`, `GET /api/v1/policies/{policy_id}` |
-| Claims | `POST /api/v1/claims`, `GET /api/v1/claims`, `GET /api/v1/claims/{claim_id}`, `PATCH /api/v1/claims/{claim_id}`, `POST /api/v1/claims/{claim_id}/transitions`, `GET /api/v1/claims/{claim_id}/history` |
-| Reimbursements | `POST /api/v1/claims/{claim_id}/reimbursements`, `GET /api/v1/claims/{claim_id}/reimbursements`, `GET /api/v1/claims/{claim_id}/reimbursement-summary`, `GET /api/v1/reimbursements`, `GET /api/v1/reimbursements/summary` |
-
-See [docs/API.md](docs/API.md) for API conventions and the current implementation status.
-
-## Reimbursements
-
-Reimbursements are manually recorded payment ledger entries. ClaimDesk does not transfer money or connect to a payment gateway.
-
-- Approval requires a separate positive approved amount no greater than the claimed amount.
-- A claim may receive multiple partial reimbursements only while it is approved.
-- The backend prevents overpayments with an atomic conditional database update.
-- Reimbursement records are immutable; update and delete endpoints are intentionally not provided.
-- An approved claim can close only after the full approved amount has been reimbursed.
-- Existing approved claims without an approved amount remain valid but cannot receive payments until reconciled.
-
-Legacy approved claims can be reconciled only from an explicitly supplied CSV:
-
-```csv
-claim_id,approved_amount
-1,1000.00
-```
-
-Dry-run:
+Frontend:
 
 ```powershell
-python scripts/reconcile_legacy_approvals.py --database claim_desk.db --csv approvals.csv
+cd frontend
+npm run lint
+npm run test:run
+npx tsc -b
+npm run build
 ```
 
-Apply only after a database backup:
+## API and architecture
 
-```powershell
-python scripts/reconcile_legacy_approvals.py --database claim_desk.db --csv approvals.csv --apply --backup-confirmed
-```
+- [API documentation](docs/API.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Data model](docs/DATA_MODEL.md)
+- [Technical decisions](docs/DECISIONS.md)
 
-## Documentation
+## Operational security limitations
 
-- [Architecture](docs/ARCHITECTURE.md): current structure and intended component responsibilities.
-- [API](docs/API.md): implemented endpoints and future API conventions.
-- [Data model](docs/DATA_MODEL.md): implemented initial entities and relationships.
-- [Technical decisions](docs/DECISIONS.md): accepted and deferred project decisions.
-
-## Data and privacy
-
-ClaimDesk is a fictional portfolio application. Use synthetic people, policies, claims, and financial values only. Do not add real customer information, credentials, private URLs, proprietary insurance workflows, or confidential screenshots.
-
-## Contributing
-
-Keep changes small and focused:
-
-1. Preserve the separation between frontend presentation, API communication, validation, and backend business logic.
-2. Validate incoming API data and return appropriate HTTP status codes.
-3. Add or update tests for changed behavior.
-4. Update the relevant documentation when setup, architecture, API behavior, or user-facing functionality changes.
+M007 is application-level security, not a production-security certification. Production deployments must additionally configure HTTPS, secret management, backups, monitoring, incident response, shared rate-limit storage, and deployment-specific reverse-proxy/security review.

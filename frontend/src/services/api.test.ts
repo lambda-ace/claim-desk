@@ -2,13 +2,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError,
   checkApiHealth,
+  clearCsrfToken,
+  createPolicyholder,
   listClaimHistory,
   listClaims,
   transitionClaim,
+  setCsrfToken,
 } from "./api";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  clearCsrfToken();
 });
 
 describe("API client", () => {
@@ -22,11 +26,14 @@ describe("API client", () => {
 
     await expect(checkApiHealth()).resolves.toEqual({ status: "ok" });
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://127.0.0.1:8000/health",
+      "http://localhost:8000/health",
       expect.objectContaining({
-        headers: expect.objectContaining({ Accept: "application/json" }),
+        credentials: "include",
+        headers: expect.any(Headers),
       }),
     );
+    const requestHeaders = fetchMock.mock.calls[0][1]?.headers as Headers;
+    expect(requestHeaders.get("Accept")).toBe("application/json");
   });
 
   it("throws ApiError with the backend HTTP detail", async () => {
@@ -49,6 +56,21 @@ describe("API client", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(checkApiHealth()).rejects.toThrow("Network failure");
+  });
+
+  it("adds the CSRF token to unsafe requests", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: vi.fn().mockResolvedValue({ id: 1 }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    setCsrfToken("csrf-token");
+
+    await createPolicyholder({ full_name: "Token Example" });
+
+    const requestHeaders = fetchMock.mock.calls[0][1]?.headers as Headers;
+    expect(requestHeaders.get("X-CSRF-Token")).toBe("csrf-token");
   });
 
   it("calls claim transition and history endpoints", async () => {
@@ -76,7 +98,7 @@ describe("API client", () => {
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      "http://127.0.0.1:8000/api/v1/claims/1/transitions",
+      "http://localhost:8000/api/v1/claims/1/transitions",
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify({ new_status: "under_review" }),
@@ -84,7 +106,7 @@ describe("API client", () => {
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      "http://127.0.0.1:8000/api/v1/claims/1/history?offset=1&limit=2",
+      "http://localhost:8000/api/v1/claims/1/history?offset=1&limit=2",
       expect.objectContaining({ headers: expect.any(Object) }),
     );
   });

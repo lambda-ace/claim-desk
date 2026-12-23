@@ -1,3 +1,12 @@
+from app.services.auth import (
+    change_password,
+    create_user_session,
+    get_active_session,
+    get_authenticated_user,
+    login_rate_limiter,
+    login_user,
+    revoke_session,
+)
 from app.services.claims import (
     claim_to_read,
     create_claim,
@@ -25,25 +34,37 @@ from app.services.reimbursements import (
     list_reimbursements,
     reimbursement_to_read,
 )
+from app.services.users import create_user, get_user, list_users, update_user
 
 __all__ = [
+    "change_password",
     "claim_to_read",
     "create_claim",
     "create_policy",
     "create_policyholder",
     "create_reimbursement",
+    "create_user",
+    "create_user_session",
+    "get_active_session",
+    "get_authenticated_user",
     "get_claim",
     "get_policy",
     "get_policyholder",
     "get_reimbursement_aggregate_summary",
     "get_reimbursement_summary",
+    "get_user",
     "list_claim_history",
     "list_claim_reimbursements",
     "list_claims",
     "list_policies",
     "list_policyholders",
     "list_reimbursements",
+    "list_users",
+    "login_rate_limiter",
+    "login_user",
     "reimbursement_to_read",
+    "revoke_session",
     "transition_claim",
     "update_claim",
+    "update_user",
 ]

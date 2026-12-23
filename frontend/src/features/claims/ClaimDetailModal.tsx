@@ -38,12 +38,16 @@ interface ClaimDetailModalProps {
   claimId: number;
   onClose: () => void;
   onUpdated: () => void;
+  canManageClaims?: boolean;
+  canRecordReimbursements?: boolean;
 }
 
 export function ClaimDetailModal({
   claimId,
   onClose,
   onUpdated,
+  canManageClaims = true,
+  canRecordReimbursements = true,
 }: ClaimDetailModalProps) {
   const [claim, setClaim] = useState<Claim | null>(null);
   const [history, setHistory] = useState<ClaimStatusHistory[]>([]);
@@ -320,10 +324,11 @@ export function ClaimDetailModal({
               />
             </div>
 
-            <form
-              className="status-form"
-              onSubmit={(event) => void handleTransition(event)}
-            >
+            {canManageClaims && (
+              <form
+                className="status-form"
+                onSubmit={(event) => void handleTransition(event)}
+              >
               <div className="form-section-heading">
                 <h3>Claim status</h3>
                 <p>
@@ -362,7 +367,8 @@ export function ClaimDetailModal({
                   {submitting ? "Updating…" : "Update status"}
                 </button>
               </div>
-            </form>
+              </form>
+            )}
 
             <section className="activity-section">
               <div className="form-section-heading">
@@ -394,7 +400,8 @@ export function ClaimDetailModal({
               )}
             </section>
 
-            {claim.status === "approved" &&
+            {canRecordReimbursements &&
+              claim.status === "approved" &&
               claim.approved_amount !== null &&
               summary?.remaining_amount &&
               Number(summary.remaining_amount) > 0 && (
@@ -443,10 +450,11 @@ export function ClaimDetailModal({
               )}
             </section>
 
-            <form
-              className="edit-form"
-              onSubmit={(event) => void handleSubmit(event)}
-            >
+            {canManageClaims && (
+              <form
+                className="edit-form"
+                onSubmit={(event) => void handleSubmit(event)}
+              >
               <div className="form-section-heading">
                 <h3>Edit permitted details</h3>
                 <p>
@@ -496,7 +504,8 @@ export function ClaimDetailModal({
                   {submitting ? "Saving…" : "Save changes"}
                 </button>
               </div>
-            </form>
+              </form>
+            )}
           </>
         ) : (
           <EmptyState

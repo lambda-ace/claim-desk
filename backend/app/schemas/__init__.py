@@ -1,3 +1,11 @@
+from app.schemas.auth import (
+    AuthUserRead,
+    ChangePasswordRequest,
+    CsrfResponse,
+    LoginRequest,
+    LoginResponse,
+    MessageResponse,
+)
 from app.schemas.claims import (
     ClaimCreate,
     ClaimPatch,
@@ -23,15 +31,22 @@ from app.schemas.reimbursements import (
     ReimbursementRead,
     ReimbursementSummaryRead,
 )
+from app.schemas.users import UserCreate, UserPatch, UserRead
 
 __all__ = [
+    "AuthUserRead",
+    "ChangePasswordRequest",
     "ClaimCreate",
     "ClaimPatch",
     "ClaimRead",
     "ClaimStatusHistoryRead",
     "ClaimTransition",
+    "CsrfResponse",
     "InsurancePolicyCreate",
     "InsurancePolicyRead",
+    "LoginRequest",
+    "LoginResponse",
+    "MessageResponse",
     "PaginatedResponse",
     "PolicyholderCreate",
     "PolicyholderRead",
@@ -40,4 +55,7 @@ __all__ = [
     "ReimbursementCreateResponse",
     "ReimbursementRead",
     "ReimbursementSummaryRead",
+    "UserCreate",
+    "UserPatch",
+    "UserRead",
 ]

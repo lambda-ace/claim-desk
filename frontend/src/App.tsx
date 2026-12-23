@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
+import { AuthProvider } from "./auth/AuthContext";
+import { useAuth } from "./auth/useAuth";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { ClaimsPage } from "./features/claims/ClaimsPage";
 import { PoliciesPage } from "./features/policies/PoliciesPage";
 import { PolicyholdersPage } from "./features/policyholders/PolicyholdersPage";
 import { ReimbursementsPage } from "./features/reimbursements/ReimbursementsPage";
+import { LoginPage } from "./features/auth/LoginPage";
+import { ChangePasswordPage } from "./features/auth/ChangePasswordPage";
+import { UsersPage } from "./features/users/UsersPage";
 import { AppShell, type AppView } from "./layouts/AppShell";
 import { checkApiHealth } from "./services/api";
 import { getErrorMessage } from "./utils/format";
@@ -11,7 +16,8 @@ import "./App.css";
 
 type ConnectionStatus = "checking" | "connected" | "disconnected";
 
-function App() {
+function AppContent() {
+  const { user, initializing, logout } = useAuth();
   const [activeView, setActiveView] = useState<AppView>("overview");
   const [connectionStatus, setConnectionStatus] =
     useState<ConnectionStatus>("checking");
@@ -34,6 +40,7 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (!user || user.must_change_password) return;
     let cancelled = false;
 
     async function initialHealthCheck() {
@@ -55,7 +62,26 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user]);
+
+  if (initializing) {
+    return (
+      <main className="auth-page">
+        <div className="loading-state" role="status">
+          <span className="loading-spinner" />
+          Restoring session…
+        </div>
+      </main>
+    );
+  }
+
+  if (!user) return <LoginPage />;
+  if (user.must_change_password) return <ChangePasswordPage />;
+
+  const canManageClaims =
+    user.role === "admin" || user.role === "claims_handler";
+  const canRecordReimbursements =
+    user.role === "admin" || user.role === "finance";
 
   return (
     <AppShell
@@ -64,15 +90,38 @@ function App() {
       connectionError={connectionError}
       onNavigate={setActiveView}
       onCheckConnection={() => void checkConnection()}
+      currentUser={user}
+      onLogout={() => void logout()}
     >
       {activeView === "overview" && (
-        <DashboardPage onNavigate={setActiveView} />
+        <DashboardPage
+          onNavigate={setActiveView}
+          canCreateClaims={canManageClaims}
+        />
       )}
-      {activeView === "policyholders" && <PolicyholdersPage />}
-      {activeView === "policies" && <PoliciesPage />}
-      {activeView === "claims" && <ClaimsPage />}
+      {activeView === "policyholders" && (
+        <PolicyholdersPage canCreate={canManageClaims} />
+      )}
+      {activeView === "policies" && (
+        <PoliciesPage canCreate={canManageClaims} />
+      )}
+      {activeView === "claims" && (
+        <ClaimsPage
+          canManageClaims={canManageClaims}
+          canRecordReimbursements={canRecordReimbursements}
+        />
+      )}
       {activeView === "reimbursements" && <ReimbursementsPage />}
+      {activeView === "users" && user.role === "admin" && <UsersPage />}
     </AppShell>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 }
 

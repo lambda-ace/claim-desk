@@ -1,9 +1,8 @@
 import sqlite3
 from pathlib import Path
 
-from alembic.config import Config
-
 from alembic import command
+from alembic.config import Config
 from scripts.check_m005_schema import check_database
 
 BACKEND_DIRECTORY = Path(__file__).resolve().parents[1]
@@ -22,7 +21,7 @@ def migration_config(database: Path) -> Config:
     return config
 
 
-def test_fresh_database_migrates_to_m006(tmp_path: Path) -> None:
+def test_fresh_database_migrates_to_m007(tmp_path: Path) -> None:
     database = tmp_path / "fresh.db"
     config = migration_config(database)
     command.upgrade(config, "head")
@@ -41,11 +40,13 @@ def test_fresh_database_migrates_to_m006(tmp_path: Path) -> None:
             "claim",
             "claimstatushistory",
             "reimbursement",
+            "user",
+            "user_session",
             "alembic_version",
         }.issubset(tables)
         assert connection.execute(
             "SELECT version_num FROM alembic_version"
-        ).fetchone() == ("m006_reimbursement",)
+        ).fetchone() == ("m007_auth",)
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     finally:
         connection.close()
@@ -109,7 +110,56 @@ def test_existing_m005_database_stamps_and_preserves_data(
         ).fetchone() == ("submitted",)
         assert connection.execute(
             "SELECT version_num FROM alembic_version"
-        ).fetchone() == ("m006_reimbursement",)
+        ).fetchone() == ("m007_auth",)
+        assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
+    finally:
+        connection.close()
+
+
+def test_existing_m006_database_upgrades_and_preserves_data(
+    tmp_path: Path,
+) -> None:
+    database = tmp_path / "m006.db"
+    config = migration_config(database)
+    command.upgrade(config, "m006_reimbursement")
+
+    connection = sqlite3.connect(database)
+    connection.execute("PRAGMA foreign_keys=ON")
+    connection.execute(
+        "INSERT INTO policyholder "
+        "(id,full_name,email,phone,created_at) "
+        "VALUES (1,'M006 Holder',NULL,NULL,'2026-01-01 00:00:00')"
+    )
+    connection.execute(
+        "INSERT INTO insurancepolicy "
+        "(id,policyholder_id,policy_number,policy_type,"
+        "coverage_limit,created_at) "
+        "VALUES (1,1,'POL-M006','home',100000,"
+        "'2026-01-01 00:00:00')"
+    )
+    connection.execute(
+        "INSERT INTO claim "
+        "(id,policy_id,claim_number,incident_date,claimed_amount,"
+        "approved_amount,status,created_at,updated_at) "
+        "VALUES (1,1,'CLM-M006','2026-01-02',1250,1000,"
+        "'approved','2026-01-02 00:00:00','2026-01-02 00:00:00')"
+    )
+    connection.commit()
+    connection.close()
+
+    command.upgrade(config, "head")
+
+    connection = sqlite3.connect(database)
+    try:
+        assert connection.execute(
+            "SELECT policy_number FROM insurancepolicy WHERE id=1"
+        ).fetchone() == ("POL-M006",)
+        assert connection.execute(
+            "SELECT claim_number,approved_amount FROM claim WHERE id=1"
+        ).fetchone() == ("CLM-M006", 1000)
+        assert connection.execute(
+            "SELECT version_num FROM alembic_version"
+        ).fetchone() == ("m007_auth",)
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     finally:
         connection.close()

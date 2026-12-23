@@ -17,6 +17,7 @@ import { formatCurrency, formatDate, getErrorMessage } from "../../utils/format"
 
 interface DashboardPageProps {
   onNavigate: (view: AppView) => void;
+  canCreateClaims?: boolean;
 }
 
 type StatusCounts = Record<ClaimStatus, number>;
@@ -29,7 +30,10 @@ const EMPTY_STATUS_COUNTS: StatusCounts = {
   closed: 0,
 };
 
-export function DashboardPage({ onNavigate }: DashboardPageProps) {
+export function DashboardPage({
+  onNavigate,
+  canCreateClaims = true,
+}: DashboardPageProps) {
   const [policyholderCount, setPolicyholderCount] = useState<number | null>(
     null,
   );
@@ -105,14 +109,16 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           <h2>Good day. Here is your claims workspace.</h2>
           <p>Monitor records, intake new claims, and keep claim details current.</p>
         </div>
-        <button
-          type="button"
-          className="primary-button"
-          onClick={() => onNavigate("claims")}
-        >
-          <Icon name="plus" />
-          Register claim
-        </button>
+        {canCreateClaims && (
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => onNavigate("claims")}
+          >
+            <Icon name="plus" />
+            Register claim
+          </button>
+        )}
       </section>
 
       <section className="metric-grid" aria-label="Reimbursement totals">

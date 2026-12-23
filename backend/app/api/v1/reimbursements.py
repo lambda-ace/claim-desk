@@ -1,8 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
-from sqlmodel import Session
-
+from app.api.dependencies import (
+    require_business_user,
+    require_csrf,
+    require_finance,
+)
 from app.database import get_session
 from app.schemas import (
     PaginatedResponse,
@@ -21,14 +23,21 @@ from app.services import (
     list_reimbursements,
     reimbursement_to_read,
 )
+from fastapi import APIRouter, Depends, Query
+from sqlmodel import Session
 
-router = APIRouter(prefix="/api/v1", tags=["Reimbursements"])
+router = APIRouter(
+    prefix="/api/v1",
+    tags=["Reimbursements"],
+    dependencies=[Depends(require_business_user)],
+)
 
 
 @router.post(
     "/claims/{claim_id}/reimbursements",
     status_code=201,
     response_model=ReimbursementCreateResponse,
+    dependencies=[Depends(require_finance), Depends(require_csrf)],
 )
 def create_reimbursement_endpoint(
     claim_id: int,

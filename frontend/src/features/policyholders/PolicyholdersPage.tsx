@@ -13,7 +13,13 @@ import { PAGE_SIZE } from "../../utils/constants";
 import { formatDate, getErrorMessage } from "../../utils/format";
 import { PolicyholderForm } from "./PolicyholderForm";
 
-export function PolicyholdersPage() {
+interface PolicyholdersPageProps {
+  canCreate?: boolean;
+}
+
+export function PolicyholdersPage({
+  canCreate = true,
+}: PolicyholdersPageProps) {
   const [items, setItems] = useState<Policyholder[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -59,8 +65,8 @@ export function PolicyholdersPage() {
       <PageHeading
         title="Policyholder records"
         description="Create and review policyholders associated with insurance policies."
-        actionLabel="New policyholder"
-        onAction={() => setShowForm(true)}
+        actionLabel={canCreate ? "New policyholder" : undefined}
+        onAction={canCreate ? () => setShowForm(true) : undefined}
       />
 
       {showForm && (
@@ -86,8 +92,8 @@ export function PolicyholdersPage() {
           <EmptyState
             title="No policyholders"
             description="Create the first policyholder to add insurance policies."
-            actionLabel="New policyholder"
-            onAction={() => setShowForm(true)}
+            actionLabel={canCreate ? "New policyholder" : undefined}
+            onAction={canCreate ? () => setShowForm(true) : undefined}
           />
         ) : (
           <>

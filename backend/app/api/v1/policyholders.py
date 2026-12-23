@@ -1,8 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
-from sqlmodel import Session
-
+from app.api.dependencies import (
+    require_business_user,
+    require_claims_handler,
+    require_csrf,
+)
 from app.database import get_session
 from app.schemas import (
     PaginatedResponse,
@@ -14,11 +16,22 @@ from app.services import (
     get_policyholder,
     list_policyholders,
 )
+from fastapi import APIRouter, Depends, Query
+from sqlmodel import Session
 
-router = APIRouter(prefix="/api/v1/policyholders", tags=["Policyholders"])
+router = APIRouter(
+    prefix="/api/v1/policyholders",
+    tags=["Policyholders"],
+    dependencies=[Depends(require_business_user)],
+)
 
 
-@router.post("", status_code=201, response_model=PolicyholderRead)
+@router.post(
+    "",
+    status_code=201,
+    response_model=PolicyholderRead,
+    dependencies=[Depends(require_claims_handler), Depends(require_csrf)],
+)
 def create_policyholder_endpoint(
     payload: PolicyholderCreate,
     session: Annotated[Session, Depends(get_session)],

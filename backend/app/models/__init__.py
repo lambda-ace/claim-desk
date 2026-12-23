@@ -2,7 +2,15 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from enum import Enum
 
-from sqlalchemy import CheckConstraint, Column, DateTime, Numeric, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    Numeric,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy import Enum as SqlEnum
 from sqlmodel import Field, Relationship, SQLModel
 
@@ -30,10 +38,128 @@ class ReimbursementStatus(str, Enum):
     NOT_APPROVED = "not_approved"
 
 
+class UserRole(str, Enum):
+    ADMIN = "admin"
+    CLAIMS_HANDLER = "claims_handler"
+    FINANCE = "finance"
+    READ_ONLY = "read_only"
+
+
 CLAIM_STATUS_ENUM = SqlEnum(
     ClaimStatus,
     values_callable=claim_status_values,
 )
+
+USER_ROLE_ENUM = SqlEnum(
+    UserRole,
+    values_callable=claim_status_values,
+)
+
+
+class User(SQLModel, table=True):
+    __table_args__ = (
+        CheckConstraint(
+            "trim(email) <> '' AND email = lower(email)",
+            name="ck_user_email_normalized",
+        ),
+        CheckConstraint(
+            "trim(full_name) <> ''",
+            name="ck_user_full_name_not_blank",
+        ),
+        CheckConstraint(
+            "length(password_hash) > 0",
+            name="ck_user_password_hash_not_blank",
+        ),
+        CheckConstraint(
+            "role IN ('admin','claims_handler','finance','read_only')",
+            name="ck_user_role_valid",
+        ),
+        CheckConstraint(
+            "is_active IN (0,1)",
+            name="ck_user_is_active_boolean",
+        ),
+        CheckConstraint(
+            "must_change_password IN (0,1)",
+            name="ck_user_must_change_password_boolean",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    email: str = Field(
+        sa_column=Column(String(320), nullable=False, unique=True, index=True),
+    )
+    full_name: str = Field(
+        sa_column=Column(String(200), nullable=False),
+    )
+    password_hash: str = Field(
+        sa_column=Column(String(255), nullable=False),
+    )
+    role: UserRole = Field(
+        sa_column=Column(USER_ROLE_ENUM, nullable=False),
+    )
+    is_active: bool = Field(
+        default=True,
+        sa_column=Column(Boolean, nullable=False, default=True),
+    )
+    must_change_password: bool = Field(
+        default=False,
+        sa_column=Column(Boolean, nullable=False, default=False),
+    )
+    created_at: datetime = Field(
+        default_factory=utc_now,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    updated_at: datetime = Field(
+        default_factory=utc_now,
+        sa_column=Column(
+            DateTime(timezone=True),
+            nullable=False,
+            onupdate=utc_now,
+        ),
+    )
+
+    sessions: list["UserSession"] = Relationship(back_populates="user")
+
+
+class UserSession(SQLModel, table=True):
+    __tablename__ = "user_session"
+
+    __table_args__ = (
+        CheckConstraint(
+            "expires_at > created_at",
+            name="ck_usersession_expiration_after_creation",
+        ),
+        CheckConstraint(
+            "revoked_at IS NULL OR revoked_at >= created_at",
+            name="ck_usersession_revocation_after_creation",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(
+        foreign_key="user.id",
+        ondelete="RESTRICT",
+        index=True,
+    )
+    token_hash: str = Field(
+        sa_column=Column(String(64), nullable=False, unique=True, index=True),
+    )
+    csrf_token: str = Field(
+        sa_column=Column(String(255), nullable=False),
+    )
+    created_at: datetime = Field(
+        default_factory=utc_now,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    expires_at: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    revoked_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+
+    user: User = Relationship(back_populates="sessions")
 
 
 class Policyholder(SQLModel, table=True):
@@ -233,4 +359,7 @@ __all__ = [
     "Policyholder",
     "Reimbursement",
     "ReimbursementStatus",
+    "User",
+    "UserRole",
+    "UserSession",
 ]

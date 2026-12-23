@@ -19,7 +19,11 @@ import {
 } from "../../utils/format";
 import { PolicyForm } from "./PolicyForm";
 
-export function PoliciesPage() {
+interface PoliciesPageProps {
+  canCreate?: boolean;
+}
+
+export function PoliciesPage({ canCreate = true }: PoliciesPageProps) {
   const [items, setItems] = useState<Policy[]>([]);
   const [policyholders, setPolicyholders] = useState<Policyholder[]>([]);
   const [total, setTotal] = useState(0);
@@ -96,8 +100,8 @@ export function PoliciesPage() {
       <PageHeading
         title="Insurance policies"
         description="Review coverage records and associate them with policyholders."
-        actionLabel="New policy"
-        onAction={() => setShowForm(true)}
+        actionLabel={canCreate ? "New policy" : undefined}
+        onAction={canCreate ? () => setShowForm(true) : undefined}
       />
 
       {showForm && (
@@ -145,8 +149,8 @@ export function PoliciesPage() {
                 ? "No policies match this policyholder."
                 : "Create a policy for an existing policyholder."
             }
-            actionLabel="New policy"
-            onAction={() => setShowForm(true)}
+            actionLabel={canCreate ? "New policy" : undefined}
+            onAction={canCreate ? () => setShowForm(true) : undefined}
           />
         ) : (
           <>

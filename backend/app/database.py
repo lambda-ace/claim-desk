@@ -2,17 +2,18 @@ import sqlite3
 from collections.abc import Generator
 from pathlib import Path
 
-from sqlalchemy import event
-from sqlalchemy.engine import Engine
-from sqlmodel import Session, SQLModel, create_engine
-
 from app.models import (
     Claim,
     ClaimStatusHistory,
     InsurancePolicy,
     Policyholder,
     Reimbursement,
+    User,
+    UserSession,
 )
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+from sqlmodel import Session, SQLModel, create_engine
 
 DATABASE_PATH = Path(__file__).resolve().parent.parent / "claim_desk.db"
 DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
@@ -23,6 +24,8 @@ MODEL_CLASSES: tuple[type[SQLModel], ...] = (
     Claim,
     ClaimStatusHistory,
     Reimbursement,
+    User,
+    UserSession,
 )
 
 

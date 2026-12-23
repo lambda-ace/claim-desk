@@ -23,7 +23,15 @@ import {
 import { ClaimDetailModal } from "./ClaimDetailModal";
 import { ClaimForm } from "./ClaimForm";
 
-export function ClaimsPage() {
+interface ClaimsPageProps {
+  canManageClaims?: boolean;
+  canRecordReimbursements?: boolean;
+}
+
+export function ClaimsPage({
+  canManageClaims = true,
+  canRecordReimbursements = true,
+}: ClaimsPageProps) {
   const [items, setItems] = useState<Claim[]>([]);
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [total, setTotal] = useState(0);
@@ -104,8 +112,8 @@ export function ClaimsPage() {
       <PageHeading
         title="Claims"
         description="Register claims and review the permitted claim details."
-        actionLabel="Register claim"
-        onAction={() => setShowForm(true)}
+        actionLabel={canManageClaims ? "Register claim" : undefined}
+        onAction={canManageClaims ? () => setShowForm(true) : undefined}
       />
 
       {showForm && (
@@ -242,6 +250,8 @@ export function ClaimsPage() {
           claimId={selectedClaimId}
           onClose={() => setSelectedClaimId(null)}
           onUpdated={handleUpdated}
+          canManageClaims={canManageClaims}
+          canRecordReimbursements={canRecordReimbursements}
         />
       )}
     </div>

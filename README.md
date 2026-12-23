@@ -6,6 +6,10 @@ ClaimDesk is a full-stack insurance claims-management portfolio application buil
 
 The application uses fictional data only. It is a portfolio demonstration, not a production insurance or financial system.
 
+## AI-assisted development
+
+ClaimDesk was developed through a human-directed, AI-assisted development workflow. I used GitHub Copilot, Claude, Gemini and ChatGPT to support technical research, requirements analysis and planning, architecture discussions, prompt engineering, code generation and refinement, debugging, test development, documentation, and code review and quality checks. I guided the requirements and technical direction, made product and architecture decisions, directed implementation, and evaluated the resulting work through inspection and testing. ClaimDesk itself is not an AI-powered application.
+
 ## Live demo
 
 [Open ClaimDesk](https://claimdesk-rq49.onrender.com/)

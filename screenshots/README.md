@@ -11,11 +11,11 @@ The capture automation targets the following views:
 | Filename | Required view |
 |---|---|
 | `login.png` | Login screen (captured) |
-| `dashboard.png` | Dashboard with claim, policy, policyholder, and reimbursement totals |
-| `claims-list.png` | Claims list with policy/status filters |
-| `claim-detail.png` | Claim details with status timeline and reimbursement history |
-| `reimbursements.png` | Reimbursement history |
-| `user-administration.png` | User administration view for an administrator |
+| `dashboard.png` | Dashboard with claim, policy, policyholder, and reimbursement totals (captured) |
+| `claims-list.png` | Claims list with policy/status filters (captured) |
+| `claim-detail.png` | Claim details with status timeline and reimbursement history (pending: no synthetic claim data) |
+| `reimbursements.png` | Reimbursement history (captured) |
+| `user-administration.png` | User administration view for an administrator (captured with personal details blurred) |
 
 ## Capture automation
 

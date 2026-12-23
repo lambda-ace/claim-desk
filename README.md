@@ -16,14 +16,33 @@ The free-tier service may suspend or restart, and the database may be unavailabl
 
 ## Screenshots
 
-The login view is captured from the live application:
+The following views are captured from the live application:
 
 ### Login
 
 ![ClaimDesk login screen](screenshots/login.png)
 
-The five authenticated screenshots require a manual administrator login. Run the
-capture automation from `frontend/` and confirm login in the terminal:
+### Dashboard
+
+![ClaimDesk dashboard with live workspace totals](screenshots/dashboard.png)
+
+### Claims list
+
+![ClaimDesk claims list with policy and status filters](screenshots/claims-list.png)
+
+### Reimbursements
+
+![ClaimDesk reimbursement history](screenshots/reimbursements.png)
+
+### User administration
+
+![ClaimDesk administrator user-management view](screenshots/user-administration.png)
+
+The live database currently contains no synthetic claims or reimbursements, so
+`claim-detail.png` remains pending. The idempotent demo seeder requires explicit
+authorization before it may write to the hosted database.
+
+Run the capture automation from `frontend/` and confirm login in the terminal:
 
 ```powershell
 npm run screenshots
@@ -31,7 +50,7 @@ npm run screenshots
 
 The automation opens the live application in headed Chromium and never stores
 credentials or browser session state. See [screenshots/README.md](screenshots/README.md)
-for setup and the remaining filenames.
+for setup and filenames.
 
 ## Main functionality
 

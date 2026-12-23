@@ -59,6 +59,10 @@ Render builds the frontend and backend in the Docker image. Startup:
 3. Stops if migration fails.
 4. Starts Uvicorn on `0.0.0.0:$PORT`.
 
+The container invokes the startup script as `python -m scripts.start_production`
+from `/app/backend`, so the script can import the `app` package from the same
+working directory.
+
 After deployment, verify:
 
 - `GET /health` returns 200.

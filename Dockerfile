@@ -27,4 +27,4 @@ RUN rm -f /app/backend/claim_desk.db \
 
 USER claimdesk
 WORKDIR /app/backend
-CMD ["python", "scripts/start_production.py"]
+CMD ["python", "-m", "scripts.start_production"]

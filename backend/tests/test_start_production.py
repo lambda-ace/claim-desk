@@ -1,8 +1,49 @@
 import os
+import subprocess
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import scripts
 from scripts import start_production
+
+
+def test_dockerfile_runs_startup_as_module() -> None:
+    dockerfile = Path(__file__).resolve().parents[2] / "Dockerfile"
+
+    assert 'CMD ["python", "-m", "scripts.start_production"]' in dockerfile.read_text(
+        encoding="utf-8"
+    )
+    assert Path(scripts.__file__).name == "__init__.py"
+
+
+def test_startup_module_imports_from_backend_directory() -> None:
+    backend_directory = Path(__file__).resolve().parents[1]
+    environment = os.environ.copy()
+    environment.update(
+        {
+            "CLAIM_DESK_ENVIRONMENT": "production",
+            "CLAIM_DESK_TRUSTED_ORIGINS": "https://claimdesk.example.test",
+            "CLAIM_DESK_COOKIE_NAME": "__Host-claim_desk_session",
+            "CLAIM_DESK_COOKIE_SECURE": "true",
+            "DATABASE_URL": "sqlite:///claim_desk.db",
+            "PORT": "8000",
+        }
+    )
+    environment.pop("MIGRATION_DATABASE_URL", None)
+
+    completed = subprocess.run(
+        [sys.executable, "-m", "scripts.start_production"],
+        cwd=backend_directory,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert completed.returncode == 1
+    assert "DATABASE_URL must be a PostgreSQL URL in production" in completed.stderr
 
 
 def test_missing_migration_database_url_prevents_startup(

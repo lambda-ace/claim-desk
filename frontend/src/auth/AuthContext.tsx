@@ -8,6 +8,7 @@ import {
   ApiError,
   changePassword as changePasswordRequest,
   clearCsrfToken,
+  createDemoSession,
   fetchCsrfToken,
   getCurrentUser,
   login as loginRequest,
@@ -63,6 +64,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await fetchCsrfToken();
   }
 
+  async function loginDemo() {
+    setInitializationError(null);
+    await createDemoSession();
+    const currentUser = await getCurrentUser();
+    setUser(currentUser);
+    await fetchCsrfToken();
+  }
+
   async function logout() {
     await logoutRequest();
     setUser(null);
@@ -80,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         initializing,
         initializationError,
         login,
+        loginDemo,
         logout,
         changePassword,
       }}

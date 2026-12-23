@@ -10,9 +10,22 @@ The application uses fictional data only. It is a portfolio demonstration, not a
 
 [Open ClaimDesk](https://claimdesk-rq49.onrender.com/)
 
-The live service is hosted on Render with a Neon PostgreSQL database. Demo credentials are intentionally not published in this repository; obtain them from the repository owner.
+The live service is hosted on Render with a Neon PostgreSQL database. Use
+**Explore Demo** for credential-free read-only access.
 
 The free-tier service may suspend or restart, and the database may be unavailable while the hosting provider is starting or scaling its resources.
+
+### Explore Demo
+
+Select **Explore Demo** on the login screen to enter a temporary read-only guest
+session. Guest access uses the normal server-side authentication and authorization
+implementation; it does not bypass backend permissions. The dedicated demo account
+has the `read_only` role and its session expires after 30 minutes.
+
+The public database contains fictional demonstration records only. Guest access is
+disabled by default and is enabled only after the hosted data and schema have been
+verified. The public demonstration database is a single-tenant portfolio dataset:
+all authenticated guest visitors share the same read-only records.
 
 ## Screenshots
 
@@ -30,6 +43,10 @@ The following views are captured from the live application:
 
 ![ClaimDesk claims list with policy and status filters](screenshots/claims-list.png)
 
+### Claim detail
+
+![ClaimDesk claim detail with status history and partial reimbursements](screenshots/claim-detail.png)
+
 ### Reimbursements
 
 ![ClaimDesk reimbursement history](screenshots/reimbursements.png)
@@ -38,19 +55,17 @@ The following views are captured from the live application:
 
 ![ClaimDesk administrator user-management view](screenshots/user-administration.png)
 
-The live database currently contains no synthetic claims or reimbursements, so
-`claim-detail.png` remains pending. The idempotent demo seeder requires explicit
-authorization before it may write to the hosted database.
-
-Run the capture automation from `frontend/` and confirm login in the terminal:
+Run the capture automation from `frontend/`:
 
 ```powershell
 npm run screenshots
 ```
 
-The automation opens the live application in headed Chromium and never stores
-credentials or browser session state. See [screenshots/README.md](screenshots/README.md)
-for setup and filenames.
+The automation uses **Explore Demo** for the guest views and targets
+`CLM-DEMO-103` for the claim-detail capture. To capture the administrator-only
+user-administration view, provide `CLAIM_DESK_ADMIN_EMAIL` and
+`CLAIM_DESK_ADMIN_PASSWORD` as environment variables. The script never stores
+credentials or browser session state. See [screenshots/README.md](screenshots/README.md).
 
 ## Main functionality
 
@@ -144,6 +159,8 @@ See [Architecture](docs/ARCHITECTURE.md) for component boundaries and request fl
 - Only SHA-256 hashes of raw session tokens are stored in the database.
 - Passwords are hashed with Argon2id-compatible `pwdlib`.
 - Sessions expire after eight hours and are revocable.
+- Public demo sessions expire after 30 minutes and use the dedicated
+  `demo-visitor@claimdesk.invalid` account with the `read_only` role.
 - Password changes and account deactivation revoke relevant sessions.
 - Unsafe authenticated requests require a session-bound `X-CSRF-Token`.
 - Login validates trusted browser origins.
@@ -162,6 +179,9 @@ An account with `must_change_password=true` may use only authentication endpoint
 
 The login limiter is process-local. A multi-instance deployment would require shared rate-limit storage.
 
+Demo-session creation has a separate process-local limiter. `CLAIM_DESK_DEMO_ACCESS_ENABLED`
+defaults to `false`; the public button is hidden while demo access is disabled.
+
 ## Database migrations
 
 Alembic owns schema changes. FastAPI startup does not create or upgrade tables.
@@ -173,6 +193,20 @@ The migration chain is:
 3. `m007_auth` — users and server-side sessions.
 
 The application uses SQLite for local development and tests, and PostgreSQL for the hosted deployment. Migration tests use isolated temporary databases. The repository's actual developer database is not migrated automatically.
+
+## Hosted demo seeding
+
+The existing idempotent seeder supports a hidden-input remote mode:
+
+```powershell
+cd backend
+python scripts/seed_demo_data.py --remote --confirm
+```
+
+The command prompts for the Neon pooled `DATABASE_URL`, verifies PostgreSQL
+connectivity and the `m007_auth` Alembic head, checks for unrelated business data,
+and writes synthetic records in one transaction. It never accepts the connection
+string as a command-line argument or resolves the remote mode to local SQLite.
 
 ## Financial transaction handling
 

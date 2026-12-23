@@ -149,6 +149,10 @@ export interface AuthUser {
   must_change_password: boolean;
 }
 
+export interface DemoStatus {
+  enabled: boolean;
+}
+
 export interface UserRead extends AuthUser {
   created_at: string;
   updated_at: string;
@@ -308,6 +312,16 @@ export async function login(payload: LoginPayload): Promise<AuthUser> {
     },
   );
   return response.user;
+}
+
+export async function getDemoStatus(): Promise<DemoStatus> {
+  return requestJson<DemoStatus>("/api/v1/auth/demo-status");
+}
+
+export async function createDemoSession(): Promise<void> {
+  await requestJson<{ user: AuthUser }>("/api/v1/auth/demo", {
+    method: "POST",
+  });
 }
 
 export async function getCurrentUser(): Promise<AuthUser> {

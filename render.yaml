@@ -22,7 +22,15 @@ services:
         value: "true"
       - key: CLAIM_DESK_SESSION_LIFETIME_SECONDS
         value: "28800"
+      - key: CLAIM_DESK_DEMO_ACCESS_ENABLED
+        value: "false"
+      - key: CLAIM_DESK_DEMO_SESSION_LIFETIME_SECONDS
+        value: "1800"
       - key: CLAIM_DESK_LOGIN_RATE_LIMIT_MAX
         value: "5"
       - key: CLAIM_DESK_LOGIN_RATE_LIMIT_WINDOW_SECONDS
+        value: "900"
+      - key: CLAIM_DESK_DEMO_RATE_LIMIT_MAX
+        value: "5"
+      - key: CLAIM_DESK_DEMO_RATE_LIMIT_WINDOW_SECONDS
         value: "900"

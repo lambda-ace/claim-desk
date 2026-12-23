@@ -1,7 +1,8 @@
 from datetime import UTC, datetime, timedelta
 
 from app.config import settings
-from app.models import User, UserSession, utc_now
+from app.demo import DEMO_USER_EMAIL
+from app.models import User, UserRole, UserSession, utc_now
 from app.schemas.auth import ChangePasswordRequest, LoginRequest
 from app.security import (
     LoginRateLimiter,
@@ -19,6 +20,10 @@ from sqlmodel import Session, select
 login_rate_limiter = LoginRateLimiter(
     max_attempts=settings.login_rate_limit_max,
     window_seconds=settings.login_rate_limit_window_seconds,
+)
+demo_rate_limiter = LoginRateLimiter(
+    max_attempts=settings.demo_rate_limit_max,
+    window_seconds=settings.demo_rate_limit_window_seconds,
 )
 
 
@@ -41,11 +46,15 @@ def _authentication_error() -> HTTPException:
 def create_user_session(
     session: Session,
     user_id: int,
+    *,
+    lifetime_seconds: int | None = None,
 ) -> tuple[str, str, datetime]:
     raw_token = generate_token()
     csrf_token = generate_token()
     now = utc_now()
-    expires_at = now + timedelta(seconds=settings.session_lifetime_seconds)
+    expires_at = now + timedelta(
+        seconds=lifetime_seconds or settings.session_lifetime_seconds,
+    )
     user_session = UserSession(
         user_id=user_id,
         token_hash=hash_token(raw_token),
@@ -66,12 +75,55 @@ def create_user_session(
     return raw_token, csrf_token, expires_at
 
 
+def create_demo_session(
+    session: Session,
+    client_ip: str,
+) -> tuple[User, str, str, datetime]:
+    try:
+        demo_rate_limiter.check_and_record(DEMO_USER_EMAIL, client_ip)
+    except RateLimitExceeded:
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "code": "DEMO_RATE_LIMITED",
+                "message": "Demo access is temporarily unavailable.",
+            },
+        ) from None
+
+    user = session.exec(
+        select(User).where(User.email == DEMO_USER_EMAIL),
+    ).first()
+    if (
+        user is None
+        or not user.is_active
+        or user.role != UserRole.READ_ONLY
+        or user.must_change_password
+    ):
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "DEMO_UNAVAILABLE",
+                "message": "Demo access is unavailable.",
+            },
+        )
+
+    demo_rate_limiter.reset(DEMO_USER_EMAIL, client_ip)
+    raw_token, csrf_token, expires_at = create_user_session(
+        session,
+        user.id,
+        lifetime_seconds=settings.demo_session_lifetime_seconds,
+    )
+    return user, raw_token, csrf_token, expires_at
+
+
 def login_user(
     session: Session,
     payload: LoginRequest,
     client_ip: str,
 ) -> tuple[User, str, str, datetime]:
     email = payload.email.strip().lower()
+    if email == DEMO_USER_EMAIL:
+        raise _authentication_error()
     try:
         login_rate_limiter.check_and_record(email, client_ip)
     except RateLimitExceeded:

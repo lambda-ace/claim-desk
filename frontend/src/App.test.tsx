@@ -47,6 +47,7 @@ function authValue(user: AuthUser | null) {
     initializing: false,
     initializationError: null,
     login: vi.fn(),
+    loginDemo: vi.fn(),
     logout: vi.fn(),
     changePassword: vi.fn(),
   };
@@ -82,6 +83,18 @@ describe("App authentication routing", () => {
     expect(
       screen.queryByRole("button", { name: "User administration" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows an obvious demonstration banner for guest users", () => {
+    useAuthMock.mockReturnValue(
+      authValue({
+        ...baseUser,
+        email: "demo-visitor@claimdesk.invalid",
+      }),
+    );
+    render(<App />);
+    expect(screen.getByText("DEMONSTRATION MODE")).toBeInTheDocument();
+    expect(screen.getByText(/Read-only guest access/)).toBeInTheDocument();
   });
 
   it("shows administrator navigation and logout for admins", () => {

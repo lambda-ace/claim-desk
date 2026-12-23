@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-ClaimDesk is a portfolio full-stack claims-management application using fictional data only. M001-M008 are implemented.
+ClaimDesk is a portfolio full-stack claims-management application using fictional data only. M001-M009.2 are implemented.
 
 - Frontend: React, TypeScript, Vite, Vitest.
 - Backend: Python, FastAPI, SQLModel, Pydantic.
@@ -60,6 +60,11 @@ origin.
 
 The frontend does not store credentials or session tokens in browser storage. It restores the current user through `/auth/me`, obtains the session CSRF token, and clears auth state on 401 responses.
 
+The login page checks `/auth/demo-status`. When enabled, **Explore Demo** creates
+a guest session through `/auth/demo`, then the normal authentication context
+retrieves `/auth/me` and `/auth/csrf`. The guest banner identifies demonstration
+mode and read-only access.
+
 ### Backend
 
 - `backend/main.py`: FastAPI app, explicit CORS, routers.
@@ -89,6 +94,21 @@ Route handlers remain thin. Business rules and database operations stay in servi
 The session is valid for eight hours. Revoked sessions and inactive users are rejected. Password changes revoke all sessions. User deactivation revokes that user's sessions.
 
 SameSite=Lax cookies reduce cross-site request behavior but do not replace CSRF validation. The backend therefore validates both session-bound CSRF tokens and login origins.
+
+### Public demo flow
+
+1. The frontend reads `GET /api/v1/auth/demo-status`.
+2. When enabled, `POST /api/v1/auth/demo` validates the trusted origin and a
+   separate process-local rate limiter.
+3. The backend verifies the dedicated `demo-visitor@claimdesk.invalid` account,
+   including active status, `read_only` role, and `must_change_password=false`.
+4. The existing session infrastructure creates an opaque token, stores only its
+   SHA-256 hash, and creates a session-bound CSRF token.
+5. The demo session expires after 30 minutes. Regular login sessions remain
+   eight-hour sessions.
+
+The normal login endpoint rejects the dedicated demo email. Only the demo endpoint
+may create sessions for that account.
 
 ## Authorization flow
 
@@ -134,3 +154,11 @@ Hosted PostgreSQL uses Psycopg 3. `DATABASE_URL` accepts the Neon pooled `postgr
 `GET /health` remains a basic liveness check. `GET /ready` queries the database and compares `alembic_version` with the application head. It returns 503 without exposing credentials or exception details.
 
 Production uses exact trusted hostnames derived from trusted origins, secure `__Host-` cookies, trusted-origin validation, CSRF protection, and security headers. Render's proxy headers are accepted by the production startup command; trusted hosts prevent an unapproved Host header.
+
+## Public demonstration data
+
+The public database is a single-tenant read-only guest dataset. It contains
+fictional policyholders, policies, claims, status histories, and reimbursements
+only. The remote seeder rejects unrelated business records and conflicting demo
+records before committing. It preserves existing administrator and user accounts.
+All guest visitors share the same synthetic records and cannot modify them.

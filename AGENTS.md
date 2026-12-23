@@ -20,6 +20,7 @@ M001-M008 are complete:
 - M006: approved amounts and immutable reimbursements.
 - M007: authentication, server-side sessions, CSRF, roles, user management, forced password change, and protected frontend routes.
 - M008: Docker, Render/Neon deployment configuration, PostgreSQL portability, same-origin frontend serving, readiness, and deployment tooling.
+- M009.2: public read-only guest access, dedicated demo account, synthetic demo seeding, and screenshot automation.
 
 ## Working rules
 
@@ -41,6 +42,7 @@ M001-M008 are complete:
 - Use `pwdlib[argon2]` Argon2id-compatible password hashing.
 - Never store or log plaintext passwords, raw session tokens, or CSRF tokens.
 - Sessions expire after eight hours and are revocable.
+- Public demo sessions expire after 30 minutes.
 - Password changes and account deactivation revoke relevant sessions.
 - Login validates trusted origins.
 - Unsafe authenticated requests require `X-CSRF-Token`.
@@ -64,6 +66,18 @@ Roles:
 - `claims_handler`: policyholder/policy/claim management.
 - `finance`: reimbursement creation.
 - `read_only`: read-only access.
+
+## Guest access conventions
+
+- `CLAIM_DESK_DEMO_ACCESS_ENABLED` defaults to `false`.
+- Guest access uses the dedicated `demo-visitor@claimdesk.invalid` account and
+  the existing `read_only` role.
+- The demo account has no known or published password and must never be used by
+  the normal login endpoint.
+- Demo-session creation validates trusted origins and uses a separate rate limiter.
+- Only fictional business records may exist in the public demonstration database.
+- Remote seeding uses hidden input, verifies the PostgreSQL schema head, rejects
+  unrelated/conflicting records, and writes in one transaction.
 
 ## Database and migration conventions
 

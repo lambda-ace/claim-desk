@@ -1,11 +1,33 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../../auth/useAuth";
+import { getDemoStatus } from "../../services/api";
 import { getErrorMessage } from "../../utils/format";
 
 export function LoginPage() {
-  const { login, initializationError } = useAuth();
+  const { login, loginDemo, initializationError } = useAuth();
   const [submitting, setSubmitting] = useState(false);
+  const [demoSubmitting, setDemoSubmitting] = useState(false);
+  const [demoEnabled, setDemoEnabled] = useState(false);
+  const [demoStatusLoading, setDemoStatusLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadDemoStatus() {
+      try {
+        const status = await getDemoStatus();
+        if (!cancelled) setDemoEnabled(status.enabled);
+      } catch {
+        if (!cancelled) setDemoEnabled(false);
+      } finally {
+        if (!cancelled) setDemoStatusLoading(false);
+      }
+    }
+    void loadDemoStatus();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -23,6 +45,19 @@ export function LoginPage() {
       setError(getErrorMessage(loginError));
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleDemoLogin() {
+    if (demoSubmitting) return;
+    setDemoSubmitting(true);
+    setError(null);
+    try {
+      await loginDemo();
+    } catch (demoError) {
+      setError(getErrorMessage(demoError));
+    } finally {
+      setDemoSubmitting(false);
     }
   }
 
@@ -65,6 +100,20 @@ export function LoginPage() {
             {submitting ? "Signing in…" : "Sign in"}
           </button>
         </form>
+        {!demoStatusLoading && demoEnabled && (
+          <div className="demo-access">
+            <span>Or explore the fictional dataset</span>
+            <button
+              type="button"
+              className="secondary-button demo-button"
+              disabled={demoSubmitting}
+              onClick={() => void handleDemoLogin()}
+            >
+              {demoSubmitting ? "Opening demo…" : "Explore Demo"}
+            </button>
+            <small>Read-only guest access for 30 minutes.</small>
+          </div>
+        )}
       </section>
     </main>
   );

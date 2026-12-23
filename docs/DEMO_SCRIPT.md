@@ -5,20 +5,17 @@ demo accounts and records only.
 
 Before starting:
 
-- Obtain the demo account credentials privately from the repository owner.
-- Use an administrator or claims-handler account for claim creation and approval.
-- Use a finance account to demonstrate reimbursement recording.
-- Use a read-only account to demonstrate restrictions.
-- If the demo database does not already contain a policy, create a fictional policyholder
-  and policy first.
+- Open the live application.
+- Confirm that **Explore Demo** is visible.
+- Use the public guest session for read-only browsing.
+- Use a private administrator session only when demonstrating user administration.
 
 ## 1. Login — 20 seconds
 
 1. Open the live ClaimDesk URL.
 2. Show the login screen.
-3. Sign in with the fictional demo account.
-4. If the account requires a password change, complete it and explain that the account
-   is restricted until the change is complete.
+3. Select **Explore Demo**.
+4. Point out the demonstration-mode banner and 30-minute read-only explanation.
 
 Say: "ClaimDesk uses server-side sessions in HTTP-only cookies. The frontend restores the
 session and retrieves a CSRF token before allowing authenticated actions."
@@ -32,35 +29,28 @@ session and retrieves a CSRF token before allowing authenticated actions."
 Say: "The dashboard is assembled from typed API calls and shows current operational and
 financial totals."
 
-## 3. Create or view a claim — 30 seconds
+## 3. View synthetic claims — 30 seconds
 
 1. Open Claims.
-2. If a suitable claim already exists, select it.
-3. Otherwise, select Register claim and create a claim against an existing fictional
-   policy.
-4. Use a claim number, incident date, and claimed amount that are clearly fictional.
+2. Select `CLM-DEMO-103`, which is approved and partially reimbursed.
+3. Point out the claim details, status history, approved amount, and payment history.
 
 Say: "Claim creation validates the policy reference and amount. The backend creates the
 initial submitted status history entry."
 
-## 4. Approve a claim — 30 seconds
+## 4. Explain claim approval — 30 seconds
 
-1. Open the claim details.
-2. Change the status from submitted to under review.
-3. Confirm the transition.
-4. Change the status from under review to approved.
-5. Enter an approved amount no greater than the claimed amount.
-6. Confirm the transition.
+1. Open `CLM-DEMO-103`.
+2. Show the submitted → under_review → approved history.
+3. Explain that approval requires an amount no greater than the claimed amount.
 
 Say: "The backend supplies permitted next statuses and rejects invalid transitions.
 Approval records the approved amount in both the claim and status history."
 
-## 5. Record reimbursements — 30 seconds
+## 5. Explain reimbursement recording — 30 seconds
 
-1. With the approved claim open, use the reimbursement form.
-2. Enter a fictional payment amount, date, and reference.
-3. Record the payment.
-4. Point out the updated total reimbursed and outstanding amount.
+1. With `CLM-DEMO-103` open, point out the two fictional payments.
+2. Show the total reimbursed and outstanding amount.
 
 Say: "Reimbursement creation is restricted to finance and administrator roles. The
 backend checks that the claim is approved and prevents a payment from exceeding the
@@ -77,12 +67,11 @@ delete endpoints. The claim detail combines status history and financial history
 
 ## 7. Demonstrate role restrictions — 20 seconds
 
-1. Log out.
-2. Sign in with the fictional read-only account.
-3. Show that claims and reimbursements can be viewed.
-4. Point out that create, transition, reimbursement, and user-administration controls
+1. Stay in the guest session.
+2. Show that claims and reimbursements can be viewed.
+3. Point out that create, transition, reimbursement, and user-administration controls
    are unavailable.
-5. If appropriate, attempt an unauthorized action through the UI and show the backend
+4. If appropriate, attempt an unauthorized action through the UI and show the backend
    error.
 
 Say: "Frontend visibility is not the security boundary. FastAPI dependencies independently
@@ -96,4 +85,5 @@ Summarize the implementation:
 - FastAPI, SQLModel, Pydantic, and Alembic backend.
 - SQLite locally and PostgreSQL in the hosted deployment.
 - Server-side sessions, CSRF protection, and role-based authorization.
+- A dedicated 30-minute public guest session and fictional single-tenant dataset.
 - GitHub Actions CI and a CI-gated Render deployment.

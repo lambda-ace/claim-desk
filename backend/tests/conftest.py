@@ -14,7 +14,7 @@ import main
 from app.database import create_database_engine, create_db_and_tables, get_session
 from app.models import User, UserRole
 from app.security import hash_password
-from app.services import login_rate_limiter
+from app.services import demo_rate_limiter, login_rate_limiter
 
 ADMIN_EMAIL = "admin@example.test"
 ADMIN_PASSWORD = "a-long-fictional-password"
@@ -38,8 +38,10 @@ def session(database_engine: Engine) -> Iterator[Session]:
 @pytest.fixture(autouse=True)
 def reset_login_rate_limiter() -> Iterator[None]:
     login_rate_limiter.clear()
+    demo_rate_limiter.clear()
     yield
     login_rate_limiter.clear()
+    demo_rate_limiter.clear()
 
 
 @pytest.fixture

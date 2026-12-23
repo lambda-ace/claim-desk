@@ -55,6 +55,10 @@ class CsrfResponse(BaseModel):
     csrf_token: str
 
 
+class DemoStatusResponse(BaseModel):
+    enabled: bool
+
+
 class ChangePasswordRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

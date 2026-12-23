@@ -87,3 +87,16 @@ Hosted deployment uses Neon PostgreSQL through Psycopg 3. Local development and 
 **Status:** Accepted
 
 The initial free Render instance runs `alembic upgrade head` before Uvicorn. This is safe for one deployment instance. Later paid multi-instance deployments should use a dedicated migration/release step to avoid concurrent migrations.
+
+## D041 — Use a dedicated, rate-limited public demo session
+
+**Status:** Accepted
+
+Public guest access uses the existing opaque server-side session model and
+session-bound CSRF flow. A dedicated `read_only` account receives a 30-minute
+session only through the demo endpoint. The normal login endpoint rejects that
+reserved email.
+
+The demo feature flag defaults to `false`. Demo-session creation uses a separate
+process-local limiter and validates trusted origins. The public database is
+single-tenant and contains fictional records exclusively.

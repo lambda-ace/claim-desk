@@ -20,6 +20,7 @@ describe("ChangePasswordPage", () => {
       initializing: false,
       initializationError: null,
       login: vi.fn(),
+      loginDemo: vi.fn(),
       logout: vi.fn(),
       changePassword,
     });

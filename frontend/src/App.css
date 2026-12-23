@@ -1035,6 +1035,46 @@ td strong {
   margin-top: 4px;
 }
 
+.demo-access {
+  display: flex;
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line-soft);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  text-align: center;
+}
+
+.demo-access span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.demo-access small {
+  color: var(--muted);
+}
+
+.demo-button {
+  width: 100%;
+}
+
+.demo-banner {
+  display: flex;
+  padding: 10px 24px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #fff4d6;
+  color: #704b10;
+  border-bottom: 1px solid #e7cf91;
+  font-size: 13px;
+}
+
+.demo-banner strong {
+  letter-spacing: 0.06em;
+}
+
 .user-summary {
   display: flex;
   flex-direction: column;

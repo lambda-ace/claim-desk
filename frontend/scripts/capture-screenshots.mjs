@@ -1,6 +1,5 @@
-import { mkdir } from "node:fs/promises";
-import { createInterface } from "node:readline/promises";
-import { stdin as input, stdout as output } from "node:process";
+import { mkdir, readFile, stat } from "node:fs/promises";
+import { stdout as output } from "node:process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { chromium } from "@playwright/test";
@@ -67,12 +66,37 @@ async function waitForPageReady(page) {
 
 async function capture(page, filename) {
   await waitForPageReady(page);
+  const path = resolve(screenshotsDirectory, filename);
   await page.screenshot({
-    path: resolve(screenshotsDirectory, filename),
-    fullPage: true,
+    path,
+    fullPage: false,
     animations: "disabled",
     caret: "hide",
   });
+  await verifyScreenshot(path);
+}
+
+async function verifyScreenshot(path) {
+  const file = await stat(path);
+  if (!file.isFile() || file.size === 0) {
+    throw new Error(`Screenshot was not created: ${path}`);
+  }
+
+  const png = await readFile(path);
+  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  if (!png.subarray(0, 8).equals(signature)) {
+    throw new Error(`Screenshot is not a PNG: ${path}`);
+  }
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  if (
+    width !== captureConfig.viewport.width ||
+    height !== captureConfig.viewport.height
+  ) {
+    throw new Error(
+      `Unexpected screenshot dimensions ${width}x${height}: ${path}`,
+    );
+  }
 }
 
 async function navigate(page, label, heading) {
@@ -99,16 +123,14 @@ async function main() {
 
   try {
     await waitForService(page);
+    await page
+      .getByRole("button", { name: "Explore Demo", exact: true })
+      .waitFor({ timeout: captureConfig.pageTimeoutMs });
     await capture(page, captureFiles.login);
 
-    const readline = createInterface({ input, output });
-    try {
-      await readline.question(
-        "Log in manually in the opened Chromium browser, then press Enter here to continue: ",
-      );
-    } finally {
-      readline.close();
-    }
+    await page
+      .getByRole("button", { name: "Explore Demo", exact: true })
+      .click();
 
     await page
       .getByRole("button", { name: "Overview", exact: true })
@@ -117,15 +139,21 @@ async function main() {
     await capture(page, captureFiles.dashboard);
 
     await navigate(page, "Claims", "Claims");
-    await page.getByRole("button", { name: "View", exact: true }).first().waitFor({
-      timeout: captureConfig.pageTimeoutMs,
-    });
+    await page
+      .getByRole("row")
+      .filter({ hasText: "CLM-DEMO-103" })
+      .getByRole("button", { name: "View", exact: true })
+      .waitFor({ timeout: captureConfig.pageTimeoutMs });
     await capture(page, captureFiles.claimsList);
 
-    await page.getByRole("button", { name: "View", exact: true }).first().click();
+    await page
+      .getByRole("row")
+      .filter({ hasText: "CLM-DEMO-103" })
+      .getByRole("button", { name: "View", exact: true })
+      .click();
     const claimDialog = page.getByRole("dialog");
     await claimDialog
-      .getByRole("heading", { name: /^CLM-/ })
+      .getByRole("heading", { name: "CLM-DEMO-103", exact: true })
       .waitFor({ timeout: captureConfig.pageTimeoutMs });
     await claimDialog.locator('[role="status"]').waitFor({
       state: "detached",
@@ -139,6 +167,26 @@ async function main() {
       timeout: captureConfig.pageTimeoutMs,
     });
     await capture(page, captureFiles.reimbursements);
+
+    const adminEmail = process.env.CLAIM_DESK_ADMIN_EMAIL;
+    const adminPassword = process.env.CLAIM_DESK_ADMIN_PASSWORD;
+    if (!adminEmail || !adminPassword) {
+      throw new Error(
+        "Set CLAIM_DESK_ADMIN_EMAIL and CLAIM_DESK_ADMIN_PASSWORD to capture user-administration.png.",
+      );
+    }
+
+    await context.clearCookies();
+    await page.goto(captureConfig.baseURL, {
+      waitUntil: "domcontentloaded",
+      timeout: captureConfig.pageTimeoutMs,
+    });
+    await page.getByLabel("Email").fill(adminEmail);
+    await page.getByLabel("Password").fill(adminPassword);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Overview", exact: true })
+      .waitFor({ timeout: captureConfig.pageTimeoutMs });
 
     await navigate(page, "User administration", "User administration");
     await page.getByRole("heading", { name: "Accounts" }).waitFor({

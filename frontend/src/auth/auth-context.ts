@@ -10,6 +10,7 @@ export interface AuthContextValue {
   initializing: boolean;
   initializationError: string | null;
   login: (payload: LoginPayload) => Promise<void>;
+  loginDemo: () => Promise<void>;
   logout: () => Promise<void>;
   changePassword: (payload: ChangePasswordPayload) => Promise<void>;
 }

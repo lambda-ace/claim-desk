@@ -32,8 +32,12 @@ class Settings:
     cookie_name: str
     cookie_secure: bool
     session_lifetime_seconds: int
+    demo_access_enabled: bool
+    demo_session_lifetime_seconds: int
     login_rate_limit_max: int
     login_rate_limit_window_seconds: int
+    demo_rate_limit_max: int
+    demo_rate_limit_window_seconds: int
     trusted_hosts: tuple[str, ...]
 
     @classmethod
@@ -91,12 +95,28 @@ class Settings:
                 "CLAIM_DESK_SESSION_LIFETIME_SECONDS",
                 8 * 60 * 60,
             ),
+            demo_access_enabled=_read_bool(
+                "CLAIM_DESK_DEMO_ACCESS_ENABLED",
+                default=False,
+            ),
+            demo_session_lifetime_seconds=_read_positive_int(
+                "CLAIM_DESK_DEMO_SESSION_LIFETIME_SECONDS",
+                30 * 60,
+            ),
             login_rate_limit_max=_read_positive_int(
                 "CLAIM_DESK_LOGIN_RATE_LIMIT_MAX",
                 5,
             ),
             login_rate_limit_window_seconds=_read_positive_int(
                 "CLAIM_DESK_LOGIN_RATE_LIMIT_WINDOW_SECONDS",
+                15 * 60,
+            ),
+            demo_rate_limit_max=_read_positive_int(
+                "CLAIM_DESK_DEMO_RATE_LIMIT_MAX",
+                5,
+            ),
+            demo_rate_limit_window_seconds=_read_positive_int(
+                "CLAIM_DESK_DEMO_RATE_LIMIT_WINDOW_SECONDS",
                 15 * 60,
             ),
             trusted_hosts=trusted_hosts,

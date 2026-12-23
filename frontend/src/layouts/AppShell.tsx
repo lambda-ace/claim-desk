@@ -128,6 +128,19 @@ export function AppShell({
       </aside>
 
       <div className="workspace">
+        {currentUser.email === "demo-visitor@claimdesk.invalid" && (
+          <div
+            className="demo-banner"
+            role="region"
+            aria-label="Demonstration mode"
+          >
+            <strong>DEMONSTRATION MODE</strong>
+            <span>
+              Read-only guest access. All records are fictional and expire
+              after 30 minutes.
+            </span>
+          </div>
+        )}
         <header className="app-header">
           <button
             type="button"

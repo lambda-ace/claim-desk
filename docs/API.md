@@ -27,6 +27,9 @@ Authentication errors:
 
 The login rate limiter is process-local. Multi-instance deployments require shared rate-limit storage.
 
+Demo-session creation uses a separate process-local limiter. It validates the
+trusted `Origin` header and uses the normal HTTP-only session cookie.
+
 ## Authentication endpoints
 
 ### `POST /api/v1/auth/login`
@@ -38,6 +41,29 @@ Request:
 ```
 
 Returns safe user information and sets the HTTP-only session cookie. Tokens are never included in JSON.
+
+### `GET /api/v1/auth/demo-status`
+
+Public response:
+
+```json
+{"enabled":true}
+```
+
+The value reflects `CLAIM_DESK_DEMO_ACCESS_ENABLED`. The frontend hides
+**Explore Demo** while the value is `false`.
+
+### `POST /api/v1/auth/demo`
+
+Creates a server-side session for the dedicated
+`demo-visitor@claimdesk.invalid` account. The account is always assigned the
+`read_only` role and the session expires after 30 minutes. The endpoint does not
+accept credentials.
+
+When demo access is disabled or the dedicated account is unavailable, it returns
+the generic `503 DEMO_UNAVAILABLE` response. Excess demo-session attempts return
+`429 DEMO_RATE_LIMITED`. The endpoint validates trusted origins before creating a
+session.
 
 ### `POST /api/v1/auth/logout`
 

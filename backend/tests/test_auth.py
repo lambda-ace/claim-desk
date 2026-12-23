@@ -305,3 +305,18 @@ def test_production_cookie_security_configuration(
     )
     settings = Settings.from_environment()
     assert settings.cookie_secure is True
+
+
+def test_demo_access_configuration_defaults_to_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("CLAIM_DESK_DEMO_ACCESS_ENABLED", raising=False)
+    monkeypatch.delenv(
+        "CLAIM_DESK_DEMO_SESSION_LIFETIME_SECONDS",
+        raising=False,
+    )
+
+    settings = Settings.from_environment()
+
+    assert settings.demo_access_enabled is False
+    assert settings.demo_session_lifetime_seconds == 30 * 60

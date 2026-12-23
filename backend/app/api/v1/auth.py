@@ -12,12 +12,14 @@ from app.schemas import (
     AuthUserRead,
     ChangePasswordRequest,
     CsrfResponse,
+    DemoStatusResponse,
     LoginRequest,
     LoginResponse,
     MessageResponse,
 )
 from app.services import (
     change_password,
+    create_demo_session,
     login_user,
     revoke_session,
 )
@@ -27,7 +29,7 @@ from sqlmodel import Session
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 
 
-def _validate_login_origin(request: Request) -> None:
+def _validate_origin(request: Request) -> None:
     origin = request.headers.get("Origin")
     if origin is None:
         return
@@ -46,12 +48,15 @@ def _validate_login_origin(request: Request) -> None:
 def _set_session_cookie(
     response: Response,
     raw_token: str,
+    *,
+    lifetime_seconds: int | None = None,
 ) -> None:
+    lifetime = lifetime_seconds or settings.session_lifetime_seconds
     response.set_cookie(
         key=settings.cookie_name,
         value=raw_token,
-        max_age=settings.session_lifetime_seconds,
-        expires=settings.session_lifetime_seconds,
+        max_age=lifetime,
+        expires=lifetime,
         httponly=True,
         secure=settings.cookie_secure,
         samesite="lax",
@@ -66,10 +71,42 @@ def login_endpoint(
     payload: LoginRequest,
     session: Annotated[Session, Depends(get_session)],
 ) -> LoginResponse:
-    _validate_login_origin(request)
+    _validate_origin(request)
     client_ip = request.client.host if request.client else "unknown"
     user, raw_token, _, _ = login_user(session, payload, client_ip)
     _set_session_cookie(response, raw_token)
+    return LoginResponse(user=AuthUserRead.model_validate(user))
+
+
+@router.get("/demo-status", response_model=DemoStatusResponse)
+def demo_status_endpoint() -> DemoStatusResponse:
+    return DemoStatusResponse(enabled=settings.demo_access_enabled)
+
+
+@router.post("/demo", response_model=LoginResponse)
+def demo_endpoint(
+    request: Request,
+    response: Response,
+    session: Annotated[Session, Depends(get_session)],
+) -> LoginResponse:
+    _validate_origin(request)
+    if not settings.demo_access_enabled:
+        from fastapi import HTTPException
+
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "DEMO_UNAVAILABLE",
+                "message": "Demo access is unavailable.",
+            },
+        )
+    client_ip = request.client.host if request.client else "unknown"
+    user, raw_token, _, _ = create_demo_session(session, client_ip)
+    _set_session_cookie(
+        response,
+        raw_token,
+        lifetime_seconds=settings.demo_session_lifetime_seconds,
+    )
     return LoginResponse(user=AuthUserRead.model_validate(user))
 
 

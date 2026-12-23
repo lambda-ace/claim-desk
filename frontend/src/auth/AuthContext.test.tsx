@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError,
   clearCsrfToken,
+  createDemoSession,
   fetchCsrfToken,
   getCurrentUser,
   login,
@@ -22,6 +23,7 @@ vi.mock("../services/api", () => ({
     }
   },
   clearCsrfToken: vi.fn(),
+  createDemoSession: vi.fn(),
   fetchCsrfToken: vi.fn(),
   getCurrentUser: vi.fn(),
   login: vi.fn(),
@@ -32,6 +34,7 @@ vi.mock("../services/api", () => ({
 
 const getCurrentUserMock = vi.mocked(getCurrentUser);
 const fetchCsrfTokenMock = vi.mocked(fetchCsrfToken);
+const createDemoSessionMock = vi.mocked(createDemoSession);
 const loginMock = vi.mocked(login);
 const logoutMock = vi.mocked(logout);
 const setUnauthorizedHandlerMock = vi.mocked(setUnauthorizedHandler);
@@ -59,6 +62,9 @@ function Probe() {
       <button type="button" onClick={() => void auth.logout()}>
         Logout
       </button>
+      <button type="button" onClick={() => void auth.loginDemo()}>
+        Demo
+      </button>
     </div>
   );
 }
@@ -69,6 +75,7 @@ beforeEach(() => {
   fetchCsrfTokenMock.mockResolvedValue("csrf");
   loginMock.mockResolvedValue(user);
   logoutMock.mockResolvedValue();
+  createDemoSessionMock.mockResolvedValue();
 });
 
 describe("AuthProvider", () => {
@@ -113,6 +120,27 @@ describe("AuthProvider", () => {
     screen.getByRole("button", { name: "Logout" }).click();
 
     await vi.waitFor(() => expect(logoutMock).toHaveBeenCalledTimes(1));
+  });
+
+  it("initializes a demo session through the normal authentication context", async () => {
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    await screen.findByText("Admin Example");
+
+    screen.getByRole("button", { name: "Demo" }).click();
+
+    await vi.waitFor(() =>
+      expect(createDemoSessionMock).toHaveBeenCalledTimes(1),
+    );
+    await vi.waitFor(() =>
+      expect(getCurrentUserMock).toHaveBeenCalledTimes(2),
+    );
+    await vi.waitFor(() =>
+      expect(fetchCsrfTokenMock).toHaveBeenCalledTimes(2),
+    );
   });
 
   it("does not treat a 401 as an initialization error", async () => {

@@ -29,24 +29,24 @@ all authenticated guest visitors share the same read-only records.
 
 ## Screenshots
 
-The checked-in screenshots are legacy production captures and are not evidence
-of the new theme or localization implementation. Keep them unchanged until the
-updated frontend is deployed and current screenshots can be captured safely.
+The gallery below contains current captures from the public **Explore Demo**
+workflow. The screenshots use fictional demonstration records and a consistent
+1440 × 1000 desktop viewport.
 
-Run the capture automation from `frontend/`:
+| English light | English dark |
+|---|---|
+| [![ClaimDesk login](screenshots/login.png)](screenshots/login.png) | [![ClaimDesk English light dashboard](screenshots/dashboard.png)](screenshots/dashboard.png) |
+| [![ClaimDesk English dark dashboard](screenshots/dashboard-dark.png)](screenshots/dashboard-dark.png) | [![ClaimDesk English claims list](screenshots/claims-list.png)](screenshots/claims-list.png) |
+| [![ClaimDesk claim details and status history](screenshots/claim-detail.png)](screenshots/claim-detail.png) | [![ClaimDesk reimbursements](screenshots/reimbursements.png)](screenshots/reimbursements.png) |
 
-```powershell
-npm run screenshots
-```
+| Localized views |
+|---|
+| [![ClaimDesk Arabic dashboard with RTL layout](screenshots/dashboard-arabic.png)](screenshots/dashboard-arabic.png) |
+| [![ClaimDesk Croatian claims list with LTR layout](screenshots/claims-croatian.png)](screenshots/claims-croatian.png) |
 
-The automation uses **Explore Demo** for guest views and targets English light,
-English dark, Arabic RTL, and Croatian LTR states. The current hosted
-deployment lacks the theme/language selectors, so those targets cannot yet be
-captured from that service. To capture the administrator-only
-user-administration view, provide
-`CLAIM_DESK_ADMIN_EMAIL` and `CLAIM_DESK_ADMIN_PASSWORD` as environment variables.
-The script never stores credentials or browser session state. See
-[screenshots/README.md](screenshots/README.md).
+The capture automation uses only the public demo session and does not seed,
+migrate, or modify production records. See [screenshots/README.md](screenshots/README.md)
+for capture commands and verification details.
 
 ## Main functionality
 

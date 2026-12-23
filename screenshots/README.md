@@ -1,34 +1,27 @@
 # ClaimDesk screenshots
 
-This directory contains real application screenshots captured by Playwright.
-Do not substitute generated mockups or fabricated images.
+This directory contains real application screenshots captured from the public
+ClaimDesk demo workflow. Do not substitute generated mockups or fabricated
+images.
 
-## Legacy captures
+## Capture targets
 
-The existing login and dashboard files are prior production captures. They do
-not include the local theme or localization implementation and must not be used
-as evidence of the new frontend.
-
-## Automated capture targets
-
-The automation can capture these views when the demo flow is available:
+The automation captures these views at a consistent 1440 × 1000 desktop viewport:
 
 | Filename | View |
 |---|---|
+| `login.png` | English light login |
 | `dashboard.png` | English light dashboard |
 | `claims-list.png` | English light claims list |
-| `claim-detail.png` | English light claim details and timeline |
+| `claim-detail.png` | English light claim details and status history |
 | `reimbursements.png` | English light reimbursements |
 | `dashboard-dark.png` | English dark dashboard |
 | `dashboard-arabic.png` | Arabic dashboard with RTL document direction |
-| `claims-croatian.png` | Croatian claims list with LTR direction |
-| `user-administration.png` | Administrator view, optional credentials |
+| `claims-croatian.png` | Croatian claims list with LTR document direction |
 
-The public live workflow reached the demo dashboard, but the hosted deployment
-does not expose a `Theme` selector. The automation therefore stops before
-capturing dark, Arabic, Croatian, claims-list, claim-detail, or reimbursement
-views. The local demo flow also returned 503 from the existing developer
-database. The automation does not seed or migrate a database.
+The automation uses only the public **Explore Demo** flow and fictional
+demonstration records. It does not seed, migrate, or modify production records.
+It does not store credentials or browser authentication state.
 
 ## Capture automation
 
@@ -49,5 +42,5 @@ $env:CLAIM_DESK_SCREENSHOT_API_URL = "http://127.0.0.1:8000"
 npm run screenshots
 ```
 
-The script verifies PNG dimensions and closes the browser without saving
-authentication state or cookies. Never place credentials in source files.
+The script verifies PNG signatures and dimensions, then closes the browser
+without saving authentication state or cookies.

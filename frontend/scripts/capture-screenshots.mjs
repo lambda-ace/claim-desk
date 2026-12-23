@@ -16,7 +16,6 @@ const captureFiles = {
   claimsList: "claims-list.png",
   claimDetail: "claim-detail.png",
   reimbursements: "reimbursements.png",
-  userAdministration: "user-administration.png",
   dashboardDark: "dashboard-dark.png",
   dashboardArabic: "dashboard-arabic.png",
   claimsCroatian: "claims-croatian.png",
@@ -105,9 +104,10 @@ async function verifyScreenshot(path) {
 
 async function navigate(page, label, heading) {
   await page.getByRole("button", { name: label, exact: true }).click();
-  await page.getByRole("heading", { name: heading, exact: true }).waitFor({
-    timeout: captureConfig.pageTimeoutMs,
-  });
+  await page
+    .getByRole("main")
+    .getByRole("heading", { name: heading, exact: true, level: 2 })
+    .waitFor({ timeout: captureConfig.pageTimeoutMs });
   await waitForPageReady(page);
 }
 
@@ -192,6 +192,13 @@ async function main() {
     await capture(page, captureFiles.claimsCroatian);
 
     await page
+      .getByRole("combobox", { name: "Jezik", exact: true })
+      .selectOption("en");
+    await page.waitForFunction(
+      () => document.documentElement.lang === "en",
+    );
+
+    await page
       .getByRole("row")
       .filter({ hasText: "CLM-DEMO-103" })
       .getByRole("button", { name: "View", exact: true })
@@ -212,28 +219,6 @@ async function main() {
       timeout: captureConfig.pageTimeoutMs,
     });
     await capture(page, captureFiles.reimbursements);
-
-    const adminEmail = process.env.CLAIM_DESK_ADMIN_EMAIL;
-    const adminPassword = process.env.CLAIM_DESK_ADMIN_PASSWORD;
-    if (adminEmail && adminPassword) {
-      await context.clearCookies();
-      await page.goto(captureConfig.baseURL, {
-        waitUntil: "domcontentloaded",
-        timeout: captureConfig.pageTimeoutMs,
-      });
-      await page.getByLabel("Email").fill(adminEmail);
-      await page.getByLabel("Password").fill(adminPassword);
-      await page.getByRole("button", { name: "Sign in", exact: true }).click();
-      await page
-        .getByRole("button", { name: "Overview", exact: true })
-        .waitFor({ timeout: captureConfig.pageTimeoutMs });
-
-      await navigate(page, "User administration", "User administration");
-      await page.getByRole("heading", { name: "Accounts" }).waitFor({
-        timeout: captureConfig.pageTimeoutMs,
-      });
-      await capture(page, captureFiles.userAdministration);
-    }
 
     output.write(
       `Captured screenshots in ${screenshotsDirectory}\n`,

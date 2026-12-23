@@ -2,6 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Self
 
+from app.models import ClaimStatus
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -9,8 +10,6 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-
-from app.models import ClaimStatus
 
 
 class ClaimCreate(BaseModel):

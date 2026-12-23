@@ -1,8 +1,3 @@
-from fastapi import HTTPException
-from sqlalchemy import func, update
-from sqlalchemy.exc import IntegrityError, OperationalError
-from sqlmodel import Session, select
-
 from app.models import (
     Claim,
     ClaimStatus,
@@ -17,6 +12,10 @@ from app.schemas.claims import (
     ClaimRead,
     ClaimTransition,
 )
+from fastapi import HTTPException
+from sqlalchemy import func, update
+from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlmodel import Session, select
 
 CLAIM_TRANSITIONS: dict[ClaimStatus, tuple[ClaimStatus, ...]] = {
     ClaimStatus.SUBMITTED: (ClaimStatus.UNDER_REVIEW,),

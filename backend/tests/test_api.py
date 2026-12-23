@@ -1,8 +1,7 @@
 import pytest
+from app.models import Claim, ClaimStatus, ClaimStatusHistory
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
-
-from app.models import Claim, ClaimStatus, ClaimStatusHistory
 
 
 def create_policyholder(

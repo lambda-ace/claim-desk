@@ -19,6 +19,7 @@ The live URL placeholder is `<render-service-url>`. Do not invent or publish a U
 2. Push the M008 commit to `origin/main`.
 3. Confirm GitHub Actions CI passes.
 4. Render's Blueprint should deploy from `main`.
+5. Render waits for the repository's CI checks to pass before deploying.
 
 Do not force-push, rebase, reset, or overwrite existing work.
 

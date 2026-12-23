@@ -1,44 +1,200 @@
 # ClaimDesk
 
-ClaimDesk is a full-stack insurance claims-management portfolio application built with React, TypeScript, Vite, Python, FastAPI, SQLModel, SQLite, and Alembic. It uses only fictional data.
+[![CI](https://github.com/lambda-ace/claim-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/lambda-ace/claim-desk/actions/workflows/ci.yml)
 
-## Project status
+ClaimDesk is a full-stack insurance claims-management portfolio application built to demonstrate a typed React frontend, a Python/FastAPI backend, database migrations, server-side authentication, role-based authorization, and a CI-gated Docker deployment.
 
-M001-M008 are implemented:
+The application uses fictional data only. It is a portfolio demonstration, not a production insurance or financial system.
 
-- M001: FastAPI/React foundation and health check.
-- M002: SQLModel database and core entities.
-- M003: versioned policyholder, policy, and claim APIs.
-- M004: responsive claims-management frontend.
-- M004.1: frontend architecture, tests, and dashboard totals.
-- M005: claim transitions and status history.
-- M006: approved amounts, immutable reimbursements, and reconciliation.
-- M007: secure server-side sessions, Argon2id passwords, CSRF protection, roles, user administration, protected frontend routes, and forced password change.
-- M008: production Docker packaging, Render/Neon configuration, PostgreSQL portability, same-origin static serving, readiness checks, and deployment tooling.
+## Live demo
 
-`GET /health` remains public. All business APIs require authentication.
+[Open ClaimDesk](https://claimdesk-rq49.onrender.com/)
 
-## Technology
+The live service is hosted on Render with a Neon PostgreSQL database. Demo credentials are intentionally not published in this repository; obtain them from the repository owner.
+
+The free-tier service may suspend or restart, and the database may be unavailable while the hosting provider is starting or scaling its resources.
+
+## Screenshots
+
+No screenshots are checked in yet. The following views must be captured manually from the live application or a local environment:
+
+| Screenshot | Required view |
+|---|---|
+| `login.png` | Login screen |
+| `dashboard.png` | Dashboard totals and recent claims |
+| `claims-list.png` | Claims list with filters |
+| `claim-detail.png` | Claim details, status timeline, and reimbursement history |
+| `reimbursements.png` | Reimbursement history |
+| `user-administration.png` | Administrator user-management view |
+
+See [screenshots/README.md](screenshots/README.md) for capture instructions and filenames.
+
+## Main functionality
+
+- Maintain policyholders, insurance policies, and claims.
+- Create claims against existing policies.
+- Filter and paginate claims by policy and status.
+- Move claims through permitted status transitions.
+- Record approved amounts and immutable application-level reimbursement entries.
+- View claim status history and reimbursement history.
+- Display dashboard totals for claims, policies, policyholders, and reimbursements.
+- Create, activate/deactivate, and assign roles to user accounts.
+- Enforce role permissions in both the frontend and backend.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>React + TypeScript"]
+    FastAPI["FastAPI backend"]
+    SQLModel["SQLModel"]
+    DB[("PostgreSQL in production<br/>SQLite locally and in tests")]
+    Alembic["Alembic migrations"]
+    Auth["Opaque sessions<br/>HTTP-only cookies"]
+    CSRF["Session-bound CSRF"]
+    RBAC["Role-based authorization"]
+    GitHub["GitHub repository"]
+    Actions["GitHub Actions CI"]
+    Render["Render Web Service"]
+    Neon["Neon PostgreSQL"]
+
+    Browser -->|"HTTPS, same-origin /api/v1/*"| FastAPI
+    Browser -->|"Static React build"| FastAPI
+    FastAPI --> SQLModel
+    SQLModel --> DB
+    Alembic --> DB
+    FastAPI --> Auth
+    FastAPI --> CSRF
+    FastAPI --> RBAC
+    GitHub --> Actions
+    Actions -->|"CI-gated deploy"| Render
+    GitHub -->|"main branch"| Render
+    Render -->|"Docker image with React + FastAPI"| FastAPI
+    Render -->|"Runtime database URL"| Neon
+```
+
+The production container includes the compiled React application and FastAPI. FastAPI serves both from the same HTTPS origin. Render deploys from `main` only after GitHub Actions checks pass, and the startup script runs Alembic before Uvicorn.
+
+See [Architecture](docs/ARCHITECTURE.md) for component boundaries and request flows.
+
+## Technology stack
 
 | Area | Technology |
 |---|---|
-| Frontend | React, TypeScript, Vite |
-| Frontend tests | Vitest, React Testing Library, jest-dom, jsdom |
-| Backend | Python, FastAPI |
-| Data layer | SQLModel |
-| Database | SQLite locally; PostgreSQL on hosted deployments |
-| Schema migrations | Alembic |
-| Password hashing | `pwdlib[argon2]` |
+| Frontend | React 19, TypeScript, Vite |
+| Frontend testing | Vitest, React Testing Library, jest-dom, jsdom |
+| Backend | Python 3.11, FastAPI, Uvicorn |
+| Data layer | SQLModel, SQLAlchemy |
+| Validation | Pydantic |
+| Database | SQLite locally; PostgreSQL in hosted deployment |
+| Migrations | Alembic |
+| Authentication | `pwdlib[argon2]`, opaque server-side sessions |
+| Containerization | Docker, multi-stage Node/Python image |
+| CI | GitHub Actions |
+| Hosting | Render Web Service, Neon PostgreSQL |
 
-## Prerequisites
+## Backend features
+
+- Versioned `/api/v1` routes for policyholders, policies, claims, reimbursements, authentication, and users.
+- Thin HTTP route handlers with database operations and business rules in service modules.
+- Pydantic request validation and typed response models.
+- Pagination and filtering for claim and reimbursement lists.
+- Restrictive foreign keys and database constraints.
+- A public liveness endpoint (`/health`) and database/schema readiness endpoint (`/ready`).
+- Same-origin static frontend serving in the production container.
+- Trusted-host, CORS, and security-header middleware.
+
+## Frontend features
+
+- Protected application flow with session restoration.
+- Login and mandatory password-change screens.
+- Responsive app shell and role-aware navigation.
+- Dashboard metrics, status totals, and recent claims.
+- Policyholder, policy, claim, reimbursement, and user-management views.
+- Claim detail modal with permitted transitions, status timeline, and reimbursement history.
+- Centralized credentialed API client with CSRF-header attachment.
+- Loading, error, empty, pagination, and confirmation states.
+
+## Authentication and authorization
+
+- Opaque random session tokens are delivered through HTTP-only cookies.
+- Only SHA-256 hashes of raw session tokens are stored in the database.
+- Passwords are hashed with Argon2id-compatible `pwdlib`.
+- Sessions expire after eight hours and are revocable.
+- Password changes and account deactivation revoke relevant sessions.
+- Unsafe authenticated requests require a session-bound `X-CSRF-Token`.
+- Login validates trusted browser origins.
+- The frontend has no credential or session-token storage.
+
+Roles are enforced by backend dependencies:
+
+| Role | Permissions |
+|---|---|
+| `admin` | All business operations and user administration |
+| `claims_handler` | Policyholder, policy, claim, and claim-transition operations |
+| `finance` | Reimbursement creation and read access |
+| `read_only` | Read-only access |
+
+An account with `must_change_password=true` may use only authentication endpoints for session restoration, CSRF retrieval, password change, and logout.
+
+The login limiter is process-local. A multi-instance deployment would require shared rate-limit storage.
+
+## Database migrations
+
+Alembic owns schema changes. FastAPI startup does not create or upgrade tables.
+
+The migration chain is:
+
+1. `m005_baseline` — policyholders, policies, claims, and status history.
+2. `m006_reimbursement` — approved amounts and reimbursement ledger.
+3. `m007_auth` — users and server-side sessions.
+
+The application uses SQLite for local development and tests, and PostgreSQL for the hosted deployment. Migration tests use isolated temporary databases. The repository's actual developer database is not migrated automatically.
+
+## Financial transaction handling
+
+- Money uses `Decimal` values and `Numeric(12, 2)` columns.
+- Approval requires an amount greater than zero and no greater than the claimed amount.
+- Reimbursement creation is allowed only for approved claims.
+- A database update guard prevents a payment from exceeding the remaining approved amount.
+- Reimbursement records have no application update or delete endpoints.
+- Closing an approved claim requires the approved amount to be fully reimbursed.
+- Aggregate financial summaries are calculated by the backend.
+
+## Automated testing
+
+The repository has backend and frontend test suites:
+
+- Backend: Pytest, API/auth/authorization tests, reimbursement tests, database tests, and isolated SQLite migration tests.
+- PostgreSQL: CI starts PostgreSQL 16 and runs migration integration tests.
+- Frontend: Vitest with React Testing Library and jsdom.
+- Docker: CI verifies that the frontend build and production startup script are present and that the developer SQLite database is excluded.
+
+The GitHub Actions workflow runs backend linting, formatting checks, compilation, tests, frontend linting, tests, TypeScript checks, build, PostgreSQL migration tests, and Docker smoke checks.
+
+## CI/CD pipeline
+
+The [CI workflow](.github/workflows/ci.yml) runs for pull requests and pushes to `main`.
+
+The Render Blueprint:
+
+- Uses the root `Dockerfile`.
+- Deploys from `main` with `autoDeployTrigger: checksPass`.
+- Runs `/ready` as the health check.
+- Uses `CLAIM_DESK_ENVIRONMENT=production`.
+- Uses a pooled Neon URL for runtime traffic and a direct Neon URL for migrations.
+
+The production startup script validates configuration, runs `alembic upgrade head`, and only then starts Uvicorn. Deployment details are documented in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Local installation
+
+### Prerequisites
 
 - Python 3.11 or newer.
 - Node.js 20.19 or newer (or 22.12+).
 - npm.
 
-## Local setup
-
-### 1. Create the Python environment
+### 1. Create and activate a Python environment
 
 Windows PowerShell:
 
@@ -58,17 +214,12 @@ python -m pip install --upgrade pip
 python -m pip install -r backend/requirements.txt
 ```
 
-### 2. Configure local authentication
+### 2. Configure an isolated local database
 
-Copy `frontend/.env.example` to `frontend/.env` and keep:
-
-```text
-VITE_API_BASE_URL=http://localhost:8000
-```
-
-Set backend environment variables for local development:
+Use a database path other than `backend/claim_desk.db`. In PowerShell:
 
 ```powershell
+$env:DATABASE_URL = "sqlite:///C:/absolute/path/to/claim_desk.db"
 $env:CLAIM_DESK_ENVIRONMENT = "development"
 $env:CLAIM_DESK_TRUSTED_ORIGINS = "http://localhost:5173"
 $env:CLAIM_DESK_COOKIE_NAME = "claim_desk_session"
@@ -76,138 +227,95 @@ $env:CLAIM_DESK_COOKIE_SECURE = "false"
 $env:CLAIM_DESK_SESSION_LIFETIME_SECONDS = "28800"
 ```
 
-Use `CLAIM_DESK_COOKIE_SECURE=true` for HTTPS production. Production must not set Secure=false.
+Keep `localhost` consistent for the frontend and API cookie flow.
 
-### 3. Migrate the database
-
-FastAPI startup does not create or upgrade tables.
-
-Fresh database:
+### 3. Apply migrations
 
 ```powershell
 cd backend
-python -m alembic -c alembic.ini -x database_url=sqlite:///C:/absolute/path/to/claim_desk.db upgrade head
+python -m alembic -c alembic.ini upgrade head
 ```
-
-Existing M006 database:
-
-1. Stop the servers.
-2. Back up the database.
-3. Run:
-
-```powershell
-cd backend
-python -m alembic -c alembic.ini -x database_url=sqlite:///C:/absolute/path/to/claim_desk.db upgrade head
-```
-
-Do not migrate the actual developer database automatically. Use isolated databases for migration tests.
 
 ### 4. Create the initial administrator
 
-From `backend/`, with the database migrated to M007:
-
 ```powershell
-python scripts/bootstrap_admin.py --database claim_desk.db
+python scripts/bootstrap_admin.py --database C:/absolute/path/to/claim_desk.db
 ```
 
-The command prompts for email, full name, password, and confirmation. It refuses to create another initial administrator if an active administrator already exists. It never prints credentials.
+The command prompts for the administrator details and hidden password. The account is forced to change its password on first login.
 
-The bootstrap account is forced to change its password on first login.
-
-### 5. Start the servers
-
-Backend:
+### 5. Start the backend
 
 ```powershell
-cd backend
 python -m uvicorn main:app --reload
 ```
 
-Frontend:
+The API and Swagger UI are available at:
+
+- `http://localhost:8000`
+- `http://localhost:8000/docs`
+
+### 6. Configure and start the frontend
+
+In a second terminal:
 
 ```powershell
+Copy-Item frontend/.env.example frontend/.env
 cd frontend
 npm ci
 npm run dev
 ```
 
-The local URLs are:
+The frontend is available at `http://localhost:5173`.
 
-- API: `http://localhost:8000`
-- Frontend: `http://localhost:5173`
-- Swagger: `http://localhost:8000/docs`
+## Deployment architecture
 
-Do not mix `localhost` and `127.0.0.1` for the frontend/API cookie flow.
+The production image has two build stages:
 
-## Login and user creation
+1. Node.js 22 builds the Vite frontend.
+2. Python 3.11 installs backend dependencies and copies the frontend build into `backend/static`.
 
-Login at the frontend with the provisioned administrator account. The account must change its temporary password before accessing business features.
+The runtime container:
 
-Administrators can create users from the User administration page. New accounts receive `must_change_password=true`. Accounts can be activated/deactivated and roles changed with confirmation.
+- Runs as a non-root user.
+- Validates production configuration.
+- Runs Alembic against the direct Neon migration URL.
+- Starts Uvicorn on `0.0.0.0:$PORT`.
+- Serves the React application and API from the same HTTPS origin.
 
-Roles:
+The hosted database is Neon PostgreSQL. SQLite remains the local/test database.
 
-- `admin`: all operations and user management.
-- `claims_handler`: policyholder/policy/claim management and claim transitions.
-- `finance`: reimbursement creation and read access.
-- `read_only`: read-only access.
+## Known limitations
 
-## Security behavior
+- This is a portfolio application using fictional data only.
+- The live free-tier service may suspend, restart, or become unavailable.
+- The login rate limiter is process-local.
+- There is no shared audit/security log, monitoring, backup/restore automation, or incident-response workflow in the repository.
+- The application does not claim production certification or enterprise-grade security.
+- Reimbursement entries are application-immutable; direct database changes remain possible outside the application.
+- User recovery and stronger account lockout workflows are not implemented.
 
-- Opaque random session tokens are stored in HTTP-only cookies.
-- Only SHA-256 token hashes are stored server-side.
-- Passwords use Argon2id.
-- Sessions expire after eight hours and can be revoked.
-- Unsafe requests require session-bound `X-CSRF-Token`.
-- Login validates trusted browser origins.
-- CORS uses explicit trusted origins and credentials.
-- Deactivation revokes all sessions for that user.
-- Password change revokes all sessions.
-- No credentials or session tokens are stored in browser storage.
+## Implemented milestones
 
-The login limiter is process-local. Multi-instance deployments require shared rate-limit storage.
+The source and commit history show the following milestones:
 
-## Checks
+| Milestone | Implemented scope |
+|---|---|
+| M001 | FastAPI/React foundation and health endpoint |
+| M002 | SQLModel database and core entities |
+| M003 | Versioned policyholder, policy, and claim APIs |
+| M004 | Responsive claims-management frontend |
+| M004.1 | Frontend architecture, tests, and dashboard totals |
+| M005 | Claim transitions and status history |
+| M006 | Approved amounts, reimbursement ledger, and reconciliation |
+| M007 | Server-side sessions, Argon2id passwords, CSRF protection, roles, user administration, protected frontend routes, and forced password change |
+| M008 | Docker packaging, Render/Neon deployment configuration, PostgreSQL portability, same-origin static serving, readiness checks, and deployment tooling |
 
-Backend:
+## Documentation
 
-```powershell
-python -m pytest backend/tests
-python -m ruff check backend
-python -m ruff format --check backend
-python -m compileall -q backend/app backend/main.py backend/scripts
-```
-
-Frontend:
-
-```powershell
-cd frontend
-npm run lint
-npm run test:run
-npx tsc -b
-npm run build
-```
-
-## API and architecture
-
-- [API documentation](docs/API.md)
+- [API](docs/API.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Data model](docs/DATA_MODEL.md)
 - [Technical decisions](docs/DECISIONS.md)
-
-## Operational security limitations
-
-M007 is application-level security, not a production-security certification. Production deployments must additionally configure HTTPS, secret management, backups, monitoring, incident response, shared rate-limit storage, and deployment-specific reverse-proxy/security review.
-
-## Hosted deployment
-
-The production architecture uses one Docker image containing the React build and FastAPI. FastAPI serves the frontend and API from the same HTTPS origin. The hosted database is Neon PostgreSQL; local development continues to use SQLite.
-
-- Render Blueprint: [`render.yaml`](render.yaml)
-- Docker image: [`Dockerfile`](Dockerfile)
-- Detailed guide: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
-- Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-
-Live URL placeholder: `<render-service-url>` (not yet provisioned).
-
-The production startup command validates configuration, runs `alembic upgrade head`, and only then starts Uvicorn. Render health checks use `/ready`, which verifies database connectivity and the Alembic head. Do not claim a live deployment until Render and Neon have been created and verified.
+- [Deployment](docs/DEPLOYMENT.md)
+- [Demo script](docs/DEMO_SCRIPT.md)

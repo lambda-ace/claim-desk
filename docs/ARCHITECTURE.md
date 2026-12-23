@@ -10,6 +10,42 @@ ClaimDesk is a portfolio full-stack claims-management application using fictiona
 - Authentication: opaque server-side sessions and HTTP-only cookies.
 - Authorization: centralized role dependencies.
 
+## Architecture diagram
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>React + TypeScript"]
+    FastAPI["FastAPI backend"]
+    SQLModel["SQLModel"]
+    DB[("PostgreSQL in production<br/>SQLite locally and in tests")]
+    Alembic["Alembic migrations"]
+    Auth["Opaque sessions<br/>HTTP-only cookies"]
+    CSRF["Session-bound CSRF"]
+    RBAC["Role-based authorization"]
+    GitHub["GitHub repository"]
+    Actions["GitHub Actions CI"]
+    Render["Render Web Service"]
+    Neon["Neon PostgreSQL"]
+
+    Browser -->|"HTTPS, same-origin /api/v1/*"| FastAPI
+    Browser -->|"Static React build"| FastAPI
+    FastAPI --> SQLModel
+    SQLModel --> DB
+    Alembic --> DB
+    FastAPI --> Auth
+    FastAPI --> CSRF
+    FastAPI --> RBAC
+    GitHub --> Actions
+    Actions -->|"CI-gated deploy"| Render
+    GitHub -->|"main branch"| Render
+    Render -->|"Docker image with React + FastAPI"| FastAPI
+    Render -->|"Runtime database URL"| Neon
+```
+
+The browser uses relative API paths in production. The Docker image contains the
+compiled React build and FastAPI, so the browser reaches both through the same HTTPS
+origin.
+
 ## Component boundaries
 
 ### Frontend

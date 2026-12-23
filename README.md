@@ -16,18 +16,22 @@ The free-tier service may suspend or restart, and the database may be unavailabl
 
 ## Screenshots
 
-No screenshots are checked in yet. The following views must be captured manually from the live application or a local environment:
+The login view is captured from the live application:
 
-| Screenshot | Required view |
-|---|---|
-| `login.png` | Login screen |
-| `dashboard.png` | Dashboard totals and recent claims |
-| `claims-list.png` | Claims list with filters |
-| `claim-detail.png` | Claim details, status timeline, and reimbursement history |
-| `reimbursements.png` | Reimbursement history |
-| `user-administration.png` | Administrator user-management view |
+### Login
 
-See [screenshots/README.md](screenshots/README.md) for capture instructions and filenames.
+![ClaimDesk login screen](screenshots/login.png)
+
+The five authenticated screenshots require a manual administrator login. Run the
+capture automation from `frontend/` and confirm login in the terminal:
+
+```powershell
+npm run screenshots
+```
+
+The automation opens the live application in headed Chromium and never stores
+credentials or browser session state. See [screenshots/README.md](screenshots/README.md)
+for setup and the remaining filenames.
 
 ## Main functionality
 

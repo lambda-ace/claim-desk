@@ -1,30 +1,40 @@
 # ClaimDesk screenshots
 
-This directory is reserved for manual screenshots of the live application or a local
-development environment.
+This directory contains screenshots of the live application captured by Playwright.
 
-No screenshots are checked in yet. Do not substitute generated mockups or fabricated
-images for the real application.
+Do not substitute generated mockups or fabricated images for the real application.
 
 ## Required captures
 
-Capture the following views after signing in with a fictional demo account:
+The capture automation targets the following views:
 
 | Filename | Required view |
 |---|---|
-| `login.png` | Login screen |
+| `login.png` | Login screen (captured) |
 | `dashboard.png` | Dashboard with claim, policy, policyholder, and reimbursement totals |
 | `claims-list.png` | Claims list with policy/status filters |
 | `claim-detail.png` | Claim details with status timeline and reimbursement history |
 | `reimbursements.png` | Reimbursement history |
 | `user-administration.png` | User administration view for an administrator |
 
-## Capture guidance
+## Capture automation
 
-- Use the live application when possible; otherwise use the local frontend and a
-  development database containing only fictional records.
-- Use the same browser viewport and zoom for all captures.
-- Hide or redact any private account details.
-- Keep the application language and current UI text visible.
-- Capture the real application state, not a mockup.
-- Do not publish administrator credentials or session cookies.
+From `frontend/`:
+
+```powershell
+npm install
+npx playwright install chromium
+npm run screenshots
+```
+
+The script:
+
+- Opens the live application in headed Chromium at 1440 × 1000.
+- Waits up to five minutes for the Render service to wake.
+- Captures `login.png` before authentication.
+- Pauses for a manual administrator login.
+- Continues only after the terminal confirmation.
+- Captures the five authenticated views with the live browser session.
+- Closes the browser without saving authentication state or cookies.
+
+Do not place credentials in source files, automation scripts, logs, or Git.

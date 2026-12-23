@@ -60,7 +60,7 @@ def test_fresh_postgres_migration_and_constraints() -> None:
 
         with pytest.raises(IntegrityError), engine.begin() as connection:
             connection.exec_driver_sql(
-                "INSERT INTO user "
+                'INSERT INTO "user" '
                 "(email,full_name,password_hash,role,is_active,"
                 "must_change_password,created_at,updated_at) "
                 "VALUES ('bad@example.test','Bad','hash','invalid',"

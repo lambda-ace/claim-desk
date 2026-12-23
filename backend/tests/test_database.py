@@ -12,6 +12,7 @@ from app.models import (
     Policyholder,
 )
 from fastapi.testclient import TestClient
+from sqlalchemy import Enum as SqlEnum
 from sqlalchemy import inspect
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
@@ -117,6 +118,61 @@ def test_status_history_references_claims(session: Session) -> None:
     assert history.id is not None
     assert history.claim_id == claim.id
     assert history.previous_status is None
+
+
+def test_claim_status_enum_mapping_and_history_sequence(
+    session: Session,
+) -> None:
+    status_type = Claim.__table__.c.status.type
+    previous_status_type = ClaimStatusHistory.__table__.c.previous_status.type
+    new_status_type = ClaimStatusHistory.__table__.c.new_status.type
+
+    assert isinstance(status_type, SqlEnum)
+    assert status_type.name == "claimstatus"
+    assert status_type.enums == [
+        "submitted",
+        "under_review",
+        "approved",
+        "rejected",
+        "closed",
+    ]
+    assert previous_status_type is new_status_type
+    assert previous_status_type is status_type
+
+    policyholder = Policyholder(full_name="Morgan Example")
+    policy = InsurancePolicy(
+        policyholder=policyholder,
+        policy_number="POL-350",
+        policy_type="travel",
+        coverage_limit=Decimal("5000.00"),
+    )
+    claim = Claim(
+        policy=policy,
+        claim_number="CLM-350",
+        incident_date=date(2025, 8, 10),
+        claimed_amount=Decimal("450.00"),
+    )
+    initial_history = ClaimStatusHistory(
+        claim=claim,
+        new_status=ClaimStatus.SUBMITTED,
+    )
+    session.add(initial_history)
+    session.commit()
+    session.refresh(initial_history)
+
+    subsequent_history = ClaimStatusHistory(
+        claim=claim,
+        previous_status=ClaimStatus.SUBMITTED,
+        new_status=ClaimStatus.UNDER_REVIEW,
+    )
+    session.add(subsequent_history)
+    session.commit()
+    session.refresh(subsequent_history)
+
+    assert initial_history.previous_status is None
+    assert initial_history.new_status == ClaimStatus.SUBMITTED
+    assert subsequent_history.previous_status == ClaimStatus.SUBMITTED
+    assert subsequent_history.new_status == ClaimStatus.UNDER_REVIEW
 
 
 def test_relationships_work_in_both_directions(session: Session) -> None:
@@ -343,7 +399,7 @@ def test_ready_endpoint_checks_schema_revision(
             "CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)"
         )
         connection.exec_driver_sql(
-            "INSERT INTO alembic_version (version_num) VALUES ('m007_auth')"
+            "INSERT INTO alembic_version VALUES ('m008_claim_status_enum')"
         )
     monkeypatch.setattr(main, "engine", database_engine)
 

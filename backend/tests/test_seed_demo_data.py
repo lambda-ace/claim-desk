@@ -4,7 +4,14 @@ from pathlib import Path
 import pytest
 from app.database import create_database_engine, create_db_and_tables
 from app.demo import DEMO_USER_EMAIL
-from app.models import Policyholder, User, UserRole
+from app.models import (
+    Claim,
+    InsurancePolicy,
+    Policyholder,
+    Reimbursement,
+    User,
+    UserRole,
+)
 from app.security import hash_password
 from sqlmodel import Session, select
 
@@ -80,6 +87,30 @@ def test_seeder_rejects_unrelated_business_data(tmp_path: Path) -> None:
     engine = create_database_engine(database_url)
     with Session(engine) as session:
         assert session.exec(select(User)).all() == []
+    engine.dispose()
+
+
+def test_seeder_rolls_back_all_records_when_a_later_operation_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    database_url = create_test_database(tmp_path)
+
+    def fail_after_claim_inserts(*_: object) -> None:
+        raise RuntimeError("forced history failure")
+
+    monkeypatch.setattr(seeder, "_ensure_history", fail_after_claim_inserts)
+
+    with pytest.raises(RuntimeError, match="forced history failure"):
+        seeder.seed_demo_data(database_url)
+
+    engine = create_database_engine(database_url)
+    with Session(engine) as session:
+        assert session.exec(select(User)).all() == []
+        assert session.exec(select(Policyholder)).all() == []
+        assert session.exec(select(InsurancePolicy)).all() == []
+        assert session.exec(select(Claim)).all() == []
+        assert session.exec(select(Reimbursement)).all() == []
     engine.dispose()
 
 

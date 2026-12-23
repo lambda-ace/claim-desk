@@ -191,6 +191,7 @@ The migration chain is:
 1. `m005_baseline` — policyholders, policies, claims, and status history.
 2. `m006_reimbursement` — approved amounts and reimbursement ledger.
 3. `m007_auth` — users and server-side sessions.
+4. `m008_claim_status_enum` — PostgreSQL ClaimStatus enum alignment.
 
 The application uses SQLite for local development and tests, and PostgreSQL for the hosted deployment. Migration tests use isolated temporary databases. The repository's actual developer database is not migrated automatically.
 
@@ -204,7 +205,7 @@ python scripts/seed_demo_data.py --remote --confirm
 ```
 
 The command prompts for the Neon pooled `DATABASE_URL`, verifies PostgreSQL
-connectivity and the `m007_auth` Alembic head, checks for unrelated business data,
+connectivity and the `m008_claim_status_enum` Alembic head, checks for unrelated business data,
 and writes synthetic records in one transaction. It never accepts the connection
 string as a command-line argument or resolves the remote mode to local SQLite.
 

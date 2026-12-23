@@ -16,14 +16,14 @@ from app.schemas.auth import normalize_email
 from app.security import hash_password, validate_password
 
 
-def require_m007(engine: Engine) -> None:
+def require_m008(engine: Engine) -> None:
     with engine.connect() as connection:
         row = connection.exec_driver_sql(
             "SELECT version_num FROM alembic_version"
         ).fetchone()
-    if row != ("m007_auth",):
+    if row != ("m008_claim_status_enum",):
         raise RuntimeError(
-            "Database must be migrated to the M007 revision before "
+            "Database must be migrated to the M008 revision before "
             "creating the initial administrator"
         )
 
@@ -45,7 +45,7 @@ def prompt_for_admin() -> tuple[str, str, str]:
 def bootstrap_database_url(database_url: str) -> None:
     engine = create_database_engine(database_url)
     try:
-        require_m007(engine)
+        require_m008(engine)
         email, full_name, password = prompt_for_admin()
         with Session(engine) as session:
             active_admin = session.exec(

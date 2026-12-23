@@ -32,7 +32,7 @@ from app.models import (
 )
 from app.security import hash_password
 
-EXPECTED_ALEMBIC_HEAD = "m007_auth"
+EXPECTED_ALEMBIC_HEAD = "m008_claim_status_enum"
 
 HOLDER_SPECS = [
     ("Alex Morgan", "alex.morgan@example.test"),

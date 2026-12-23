@@ -83,7 +83,7 @@ Run from `backend/` on a trusted local machine:
 python scripts/bootstrap_admin.py --remote
 ```
 
-The command prompts for the Neon connection string with hidden input. It does not accept the connection string as a command-line argument, print it, log it, or save it. It verifies that the schema is at `m007_auth`, prompts for administrator details and a hidden password, confirms the password, and refuses to create an account when an active administrator exists.
+The command prompts for the Neon connection string with hidden input. It does not accept the connection string as a command-line argument, print it, log it, or save it. It verifies that the schema is at `m008_claim_status_enum`, prompts for administrator details and a hidden password, confirms the password, and refuses to create an account when an active administrator exists.
 
 The account is forced to change its password on first login.
 

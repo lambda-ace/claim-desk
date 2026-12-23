@@ -22,7 +22,7 @@ def migration_config(database: Path) -> Config:
     return config
 
 
-def test_fresh_database_migrates_to_m007(tmp_path: Path) -> None:
+def test_fresh_database_migrates_to_m008(tmp_path: Path) -> None:
     database = tmp_path / "fresh.db"
     config = migration_config(database)
     command.upgrade(config, "head")
@@ -47,10 +47,29 @@ def test_fresh_database_migrates_to_m007(tmp_path: Path) -> None:
         }.issubset(tables)
         assert connection.execute(
             "SELECT version_num FROM alembic_version"
-        ).fetchone() == ("m007_auth",)
+        ).fetchone() == ("m008_claim_status_enum",)
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     finally:
         connection.close()
+
+
+def test_m008_downgrade_to_m007_and_upgrade(tmp_path: Path) -> None:
+    database = tmp_path / "downgrade.db"
+    config = migration_config(database)
+    command.upgrade(config, "head")
+    command.downgrade(config, "m007_auth")
+
+    with sqlite3.connect(database) as connection:
+        assert connection.execute(
+            "SELECT version_num FROM alembic_version"
+        ).fetchone() == ("m007_auth",)
+
+    command.upgrade(config, "head")
+
+    with sqlite3.connect(database) as connection:
+        assert connection.execute(
+            "SELECT version_num FROM alembic_version"
+        ).fetchone() == ("m008_claim_status_enum",)
 
 
 def test_migration_database_url_takes_precedence(
@@ -70,7 +89,7 @@ def test_migration_database_url_takes_precedence(
     with sqlite3.connect(migration_database) as connection:
         assert connection.execute(
             "SELECT version_num FROM alembic_version"
-        ).fetchone() == ("m007_auth",)
+        ).fetchone() == ("m008_claim_status_enum",)
     assert not runtime_database.exists()
 
 
@@ -132,7 +151,7 @@ def test_existing_m005_database_stamps_and_preserves_data(
         ).fetchone() == ("submitted",)
         assert connection.execute(
             "SELECT version_num FROM alembic_version"
-        ).fetchone() == ("m007_auth",)
+        ).fetchone() == ("m008_claim_status_enum",)
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     finally:
         connection.close()
@@ -181,7 +200,7 @@ def test_existing_m006_database_upgrades_and_preserves_data(
         ).fetchone() == ("CLM-M006", 1000)
         assert connection.execute(
             "SELECT version_num FROM alembic_version"
-        ).fetchone() == ("m007_auth",)
+        ).fetchone() == ("m008_claim_status_enum",)
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     finally:
         connection.close()

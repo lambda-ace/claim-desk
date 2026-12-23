@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { createPolicyholder } from "../../services/api";
 import { getErrorMessage } from "../../utils/format";
@@ -12,6 +13,7 @@ export function PolicyholderForm({
   onCancel,
   onCreated,
 }: PolicyholderFormProps) {
+  const { t } = useTranslation();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,13 +46,15 @@ export function PolicyholderForm({
     <section className="form-panel" aria-labelledby="policyholder-form-title">
       <div className="form-panel-header">
         <div>
-          <h2 id="policyholder-form-title">New policyholder</h2>
-          <p>Add a customer record before creating policies.</p>
+          <h2 id="policyholder-form-title">
+            {t("policyholders.formTitle")}
+          </h2>
+          <p>{t("policyholders.formDescription")}</p>
         </div>
         <button
           type="button"
           className="icon-button"
-          aria-label="Close policyholder form"
+          aria-label={t("policyholders.closeForm")}
           onClick={onCancel}
         >
           <Icon name="close" />
@@ -60,7 +64,7 @@ export function PolicyholderForm({
       <form onSubmit={(event) => void handleSubmit(event)}>
         <div className="form-grid">
           <label className="field field-wide">
-            <span>Full name</span>
+            <span>{t("policyholders.fullName")}</span>
             <input
               name="full_name"
               required
@@ -69,7 +73,7 @@ export function PolicyholderForm({
             />
           </label>
           <label className="field">
-            <span>Email</span>
+            <span>{t("policyholders.email")}</span>
             <input
               name="email"
               type="email"
@@ -78,16 +82,18 @@ export function PolicyholderForm({
             />
           </label>
           <label className="field">
-            <span>Phone</span>
+            <span>{t("policyholders.phone")}</span>
             <input name="phone" maxLength={30} autoComplete="tel" />
           </label>
         </div>
         <div className="form-actions">
           <button type="button" className="secondary-button" onClick={onCancel}>
-            Cancel
+            {t("common.cancel")}
           </button>
           <button type="submit" className="primary-button" disabled={submitting}>
-            {submitting ? "Saving…" : "Create policyholder"}
+            {submitting
+              ? t("common.saving")
+              : t("policyholders.createPolicyholder")}
           </button>
         </div>
       </form>

@@ -3,6 +3,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { useTranslation } from "react-i18next";
 import {
   createReimbursement,
   type ReimbursementCreatePayload,
@@ -20,6 +21,7 @@ export function ReimbursementForm({
   outstandingAmount,
   onSuccess,
 }: ReimbursementFormProps) {
+  const { t } = useTranslation();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submittingRef = useRef(false);
@@ -41,14 +43,16 @@ export function ReimbursementForm({
       numericAmount > maximum
     ) {
       setError(
-        `Enter a payment amount greater than zero and no more than ${outstandingAmount}.`,
+        t("reimbursements.paymentAmountValidation", {
+          maximum: outstandingAmount,
+        }),
       );
       return;
     }
 
     const paymentDate = String(formData.get("payment_date") ?? "");
     if (!paymentDate) {
-      setError("Enter a payment date.");
+      setError(t("reimbursements.paymentDateValidation"));
       return;
     }
 
@@ -79,13 +83,13 @@ export function ReimbursementForm({
   return (
     <form className="edit-form" onSubmit={(event) => void handleSubmit(event)}>
       <div className="form-section-heading">
-        <h3>Record reimbursement</h3>
-        <p>Payments are recorded manually; no bank transfer is executed.</p>
+        <h3>{t("reimbursements.recordReimbursement")}</h3>
+        <p>{t("reimbursements.reimbursementDescription")}</p>
       </div>
       {error && <div className="alert error-alert">{error}</div>}
       <div className="form-grid">
         <label className="field">
-          <span>Payment amount</span>
+          <span>{t("reimbursements.paymentAmount")}</span>
           <div className="input-prefix">
             <span aria-hidden="true">€</span>
             <input
@@ -100,11 +104,11 @@ export function ReimbursementForm({
           </div>
         </label>
         <label className="field">
-          <span>Payment date</span>
+          <span>{t("reimbursements.paymentDate")}</span>
           <input name="payment_date" type="date" required />
         </label>
         <label className="field">
-          <span>Payment reference</span>
+          <span>{t("reimbursements.paymentReference")}</span>
           <input name="payment_reference" type="text" maxLength={128} />
         </label>
       </div>
@@ -114,7 +118,9 @@ export function ReimbursementForm({
           className="primary-button"
           disabled={submitting}
         >
-          {submitting ? "Recording…" : "Record payment"}
+          {submitting
+            ? t("reimbursements.recording")
+            : t("reimbursements.recordPayment")}
         </button>
       </div>
     </form>

@@ -1,8 +1,14 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuth } from "../../auth/useAuth";
 import { getDemoStatus } from "../../services/api";
+import { ThemeProvider } from "../../theme/ThemeContext";
 import { LoginPage } from "./LoginPage";
 
 vi.mock("../../auth/useAuth", () => ({ useAuth: vi.fn() }));
@@ -13,10 +19,37 @@ const getDemoStatusMock = vi.mocked(getDemoStatus);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
+  document.documentElement.removeAttribute("data-theme");
   getDemoStatusMock.mockResolvedValue({ enabled: false });
 });
 
 describe("LoginPage", () => {
+  it("changes the theme from the login screen", async () => {
+    useAuthMock.mockReturnValue({
+      user: null,
+      initializing: false,
+      initializationError: null,
+      login: vi.fn(),
+      loginDemo: vi.fn(),
+      logout: vi.fn(),
+      changePassword: vi.fn(),
+    });
+    render(
+      <ThemeProvider>
+        <LoginPage />
+      </ThemeProvider>,
+    );
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Theme" }), {
+      target: { value: "dark" },
+    });
+
+    await waitFor(() =>
+      expect(document.documentElement.dataset.theme).toBe("dark"),
+    );
+  });
+
   it("submits email and password", async () => {
     const login = vi.fn().mockResolvedValue(undefined);
     useAuthMock.mockReturnValue({

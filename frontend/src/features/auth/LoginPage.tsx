@@ -1,9 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/useAuth";
+import { PreferenceSelectors } from "../../components/ui/PreferenceSelectors";
 import { getDemoStatus } from "../../services/api";
 import { getErrorMessage } from "../../utils/format";
 
 export function LoginPage() {
+  const { t } = useTranslation();
   const { login, loginDemo, initializationError } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [demoSubmitting, setDemoSubmitting] = useState(false);
@@ -63,16 +66,19 @@ export function LoginPage() {
 
   return (
     <main className="auth-page">
+      <div className="auth-preferences">
+        <PreferenceSelectors />
+      </div>
       <section className="auth-card" aria-labelledby="login-title">
         <div className="brand auth-brand">
           <div className="brand-mark">CD</div>
           <div>
             <strong>ClaimDesk</strong>
-            <span>Claims management</span>
+            <span>{t("common.claimsManagement")}</span>
           </div>
         </div>
-        <h1 id="login-title">Sign in to ClaimDesk</h1>
-        <p>Use your administrator-provided account.</p>
+        <h1 id="login-title">{t("auth.loginTitle")}</h1>
+        <p>{t("auth.loginDescription")}</p>
         {(error || initializationError) && (
           <div className="alert error-alert" role="alert">
             {error ?? initializationError}
@@ -80,11 +86,11 @@ export function LoginPage() {
         )}
         <form onSubmit={(event) => void handleSubmit(event)}>
           <label className="field">
-            <span>Email</span>
+            <span>{t("auth.email")}</span>
             <input name="email" type="email" required autoComplete="username" />
           </label>
           <label className="field">
-            <span>Password</span>
+            <span>{t("auth.password")}</span>
             <input
               name="password"
               type="password"
@@ -97,21 +103,21 @@ export function LoginPage() {
             className="primary-button auth-submit"
             disabled={submitting}
           >
-            {submitting ? "Signing in…" : "Sign in"}
+            {submitting ? t("auth.signingIn") : t("auth.signIn")}
           </button>
         </form>
         {!demoStatusLoading && demoEnabled && (
           <div className="demo-access">
-            <span>Or explore the fictional dataset</span>
+            <span>{t("auth.demoDescription")}</span>
             <button
               type="button"
               className="secondary-button demo-button"
               disabled={demoSubmitting}
               onClick={() => void handleDemoLogin()}
             >
-              {demoSubmitting ? "Opening demo…" : "Explore Demo"}
+              {demoSubmitting ? t("auth.openingDemo") : t("auth.exploreDemo")}
             </button>
-            <small>Read-only guest access for 30 minutes.</small>
+            <small>{t("auth.demoAccess")}</small>
           </div>
         )}
       </section>

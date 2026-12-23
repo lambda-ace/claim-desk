@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "../components/ui/Icon";
+import { PreferenceSelectors } from "../components/ui/PreferenceSelectors";
 import type { AuthUser } from "../services/api";
 
 export type AppView =
@@ -23,32 +25,45 @@ interface AppShellProps {
 
 const navigation: {
   view: AppView;
-  label: string;
   icon: IconName;
   adminOnly?: boolean;
 }[] = [
-  { view: "overview", label: "Overview", icon: "overview" },
-  { view: "policyholders", label: "Policyholders", icon: "policyholders" },
-  { view: "policies", label: "Insurance policies", icon: "policies" },
-  { view: "claims", label: "Claims", icon: "claims" },
+  { view: "overview", icon: "overview" },
+  { view: "policyholders", icon: "policyholders" },
+  { view: "policies", icon: "policies" },
+  { view: "claims", icon: "claims" },
   {
     view: "reimbursements",
-    label: "Reimbursements",
     icon: "reimbursements",
   },
-  { view: "users", label: "User administration", icon: "policyholders", adminOnly: true },
+  { view: "users", icon: "policyholders", adminOnly: true },
 ];
 
 const viewTitles: Record<AppView, { eyebrow: string; title: string }> = {
-  overview: { eyebrow: "Claims operations", title: "Operations overview" },
-  policyholders: { eyebrow: "Customer records", title: "Policyholders" },
-  policies: { eyebrow: "Coverage records", title: "Insurance policies" },
-  claims: { eyebrow: "Claim workflow", title: "Claims" },
-  reimbursements: {
-    eyebrow: "Financial records",
-    title: "Reimbursements",
+  overview: {
+    eyebrow: "header.overviewEyebrow",
+    title: "header.overviewTitle",
   },
-  users: { eyebrow: "Administration", title: "User administration" },
+  policyholders: {
+    eyebrow: "header.policyholdersEyebrow",
+    title: "header.policyholdersTitle",
+  },
+  policies: {
+    eyebrow: "header.policiesEyebrow",
+    title: "header.policiesTitle",
+  },
+  claims: {
+    eyebrow: "header.claimsEyebrow",
+    title: "header.claimsTitle",
+  },
+  reimbursements: {
+    eyebrow: "header.reimbursementsEyebrow",
+    title: "header.reimbursementsTitle",
+  },
+  users: {
+    eyebrow: "header.usersEyebrow",
+    title: "header.usersTitle",
+  },
 };
 
 export function AppShell({
@@ -61,6 +76,7 @@ export function AppShell({
   onLogout,
   children,
 }: AppShellProps) {
+  const { t } = useTranslation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
@@ -82,7 +98,7 @@ export function AppShell({
       <button
         type="button"
         className={`sidebar-overlay${sidebarOpen ? " is-visible" : ""}`}
-        aria-label="Close navigation"
+        aria-label={t("navigation.closeNavigation")}
         tabIndex={sidebarOpen ? 0 : -1}
         onClick={() => setSidebarOpen(false)}
       />
@@ -95,18 +111,18 @@ export function AppShell({
           <div className="brand-mark">CD</div>
           <div>
             <strong>ClaimDesk</strong>
-            <span>Claims management</span>
+            <span>{t("common.claimsManagement")}</span>
           </div>
         </div>
 
-        <nav aria-label="Primary navigation">
-          <span className="nav-label">Workspace</span>
+        <nav aria-label={t("navigation.primaryNavigation")}>
+          <span className="nav-label">{t("navigation.workspace")}</span>
           {navigation
             .filter(
               ({ adminOnly }) =>
                 !adminOnly || currentUser.role === "admin",
             )
-            .map(({ view, label, icon }) => (
+            .map(({ view, icon }) => (
             <button
               key={view}
               type="button"
@@ -115,15 +131,17 @@ export function AppShell({
               aria-current={activeView === view ? "page" : undefined}
             >
               <Icon name={icon} />
-              <span>{label}</span>
+              <span>{t(`navigation.${view}`)}</span>
             </button>
             ))}
         </nav>
 
         <div className="sidebar-footer">
-          <span className="sidebar-footer-label">Local workspace</span>
-          <strong>Development data</strong>
-          <span>Fictional records only</span>
+          <span className="sidebar-footer-label">
+            {t("navigation.localWorkspace")}
+          </span>
+          <strong>{t("navigation.developmentData")}</strong>
+          <span>{t("navigation.fictionalRecords")}</span>
         </div>
       </aside>
 
@@ -132,20 +150,17 @@ export function AppShell({
           <div
             className="demo-banner"
             role="region"
-            aria-label="Demonstration mode"
+            aria-label={t("navigation.demoMode")}
           >
-            <strong>DEMONSTRATION MODE</strong>
-            <span>
-              Read-only guest access. All records are fictional and expire
-              after 30 minutes.
-            </span>
+            <strong>{t("navigation.demoMode")}</strong>
+            <span>{t("navigation.demoBanner")}</span>
           </div>
         )}
         <header className="app-header">
           <button
             type="button"
             className="menu-button"
-            aria-label="Open navigation"
+            aria-label={t("navigation.openNavigation")}
             aria-controls="primary-sidebar"
             aria-expanded={sidebarOpen}
             onClick={() => setSidebarOpen(true)}
@@ -156,32 +171,33 @@ export function AppShell({
           </button>
           <div>
             <span className="header-eyebrow">
-              {viewTitles[activeView].eyebrow}
+              {t(viewTitles[activeView].eyebrow)}
             </span>
-            <h1>{viewTitles[activeView].title}</h1>
+            <h1>{t(viewTitles[activeView].title)}</h1>
           </div>
           <div className="header-actions">
+            <PreferenceSelectors />
             <div className="user-summary">
               <strong>{currentUser.full_name}</strong>
-              <span>{currentUser.role.replace("_", " ")}</span>
+              <span>{t(`roles.${currentUser.role}`)}</span>
             </div>
             <button
               type="button"
               className="secondary-button"
               onClick={onLogout}
             >
-              Logout
+              {t("header.logout")}
             </button>
             <button
               type="button"
               className={`connection-pill ${connectionStatus}`}
               onClick={onCheckConnection}
-              title={connectionError ?? "Check backend connection"}
+              title={connectionError ?? t("header.checkConnection")}
             >
               <span className="connection-dot" />
-              {connectionStatus === "checking" && "Checking"}
-              {connectionStatus === "connected" && "API connected"}
-              {connectionStatus === "disconnected" && "API unavailable"}
+              {connectionStatus === "checking" && t("header.checking")}
+              {connectionStatus === "connected" && t("header.connected")}
+              {connectionStatus === "disconnected" && t("header.unavailable")}
             </button>
           </div>
         </header>

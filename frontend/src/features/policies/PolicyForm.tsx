@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import {
   createPolicy,
@@ -17,6 +18,7 @@ export function PolicyForm({
   onCancel,
   onCreated,
 }: PolicyFormProps) {
+  const { t } = useTranslation();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,13 +50,13 @@ export function PolicyForm({
     <section className="form-panel" aria-labelledby="policy-form-title">
       <div className="form-panel-header">
         <div>
-          <h2 id="policy-form-title">New insurance policy</h2>
-          <p>Associate coverage with an existing policyholder.</p>
+          <h2 id="policy-form-title">{t("policies.formTitle")}</h2>
+          <p>{t("policies.formDescription")}</p>
         </div>
         <button
           type="button"
           className="icon-button"
-          aria-label="Close policy form"
+          aria-label={t("policies.closeForm")}
           onClick={onCancel}
         >
           <Icon name="close" />
@@ -63,15 +65,17 @@ export function PolicyForm({
       {error && <div className="alert error-alert">{error}</div>}
       {policyholders.length === 0 ? (
         <div className="inline-empty">
-          Create a policyholder before adding an insurance policy.
+          {t("policies.createPolicyholderFirst")}
         </div>
       ) : (
         <form onSubmit={(event) => void handleSubmit(event)}>
           <div className="form-grid">
             <label className="field field-wide">
-              <span>Policyholder</span>
+              <span>{t("policies.policyholder")}</span>
               <select name="policyholder_id" required>
-                <option value="">Select a policyholder</option>
+                <option value="">
+                  {t("policies.selectPolicyholder")}
+                </option>
                 {policyholders.map((policyholder) => (
                   <option key={policyholder.id} value={policyholder.id}>
                     {policyholder.full_name}
@@ -80,15 +84,15 @@ export function PolicyForm({
               </select>
             </label>
             <label className="field">
-              <span>Policy number</span>
+              <span>{t("policies.policyNumber")}</span>
               <input name="policy_number" required maxLength={64} />
             </label>
             <label className="field">
-              <span>Policy type</span>
+              <span>{t("policies.policyType")}</span>
               <input name="policy_type" required maxLength={50} />
             </label>
             <label className="field">
-              <span>Coverage limit</span>
+              <span>{t("policies.coverageLimit")}</span>
               <div className="input-prefix">
                 <span aria-hidden="true">€</span>
                 <input
@@ -108,14 +112,14 @@ export function PolicyForm({
               className="secondary-button"
               onClick={onCancel}
             >
-              Cancel
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
               className="primary-button"
               disabled={submitting}
             >
-              {submitting ? "Saving…" : "Create policy"}
+              {submitting ? t("common.saving") : t("policies.createPolicy")}
             </button>
           </div>
         </form>

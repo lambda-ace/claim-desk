@@ -5,7 +5,7 @@ demo accounts and records only.
 
 Before starting:
 
-- Open the live application.
+- Open https://claimdesk-rq49.onrender.com/.
 - Confirm that **Explore Demo** is visible.
 - Use the public guest session for read-only browsing.
 - Use a private administrator session only when demonstrating user administration.
@@ -14,8 +14,11 @@ Before starting:
 
 1. Open the live ClaimDesk URL.
 2. Show the login screen.
-3. Select **Explore Demo**.
-4. Point out the demonstration-mode banner and 30-minute read-only explanation.
+3. Show the shared theme and language selectors.
+4. Switch to dark mode, then return to light mode.
+5. Switch to Arabic to show RTL, then switch back to English.
+6. Select **Explore Demo**.
+7. Point out the demonstration-mode banner and 30-minute read-only explanation.
 
 Say: "ClaimDesk uses server-side sessions in HTTP-only cookies. The frontend restores the
 session and retrieves a CSRF token before allowing authenticated actions."
@@ -25,6 +28,7 @@ session and retrieves a CSRF token before allowing authenticated actions."
 1. Open the Overview page.
 2. Point out the policyholder, policy, claim, and reimbursement totals.
 3. Show claims by status and the recent-claims table.
+4. Switch to Croatian and point out the localized labels and LTR layout.
 
 Say: "The dashboard is assembled from typed API calls and shows current operational and
 financial totals."
@@ -86,4 +90,6 @@ Summarize the implementation:
 - SQLite locally and PostgreSQL in the hosted deployment.
 - Server-side sessions, CSRF protection, and role-based authorization.
 - A dedicated 30-minute public guest session and fictional single-tenant dataset.
+- Persistent light/dark/system themes and English, Arabic, and Croatian localization.
+- Arabic RTL layout with locale-aware dates, numbers, and EUR formatting.
 - GitHub Actions CI and a CI-gated Render deployment.

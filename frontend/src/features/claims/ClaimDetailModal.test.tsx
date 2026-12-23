@@ -107,7 +107,7 @@ describe("ClaimDetailModal status workflow", () => {
 
     expect(await screen.findByText("Claim submitted")).toBeInTheDocument();
     expect(
-      screen.getByRole("option", { name: "under review" }),
+      screen.getByRole("option", { name: "Under review" }),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Update status" }));
@@ -115,8 +115,8 @@ describe("ClaimDetailModal status workflow", () => {
     const confirmation = screen.getByRole("alertdialog", {
       name: "Confirm status transition",
     });
-    expect(within(confirmation).getByText("submitted")).toBeInTheDocument();
-    expect(within(confirmation).getByText("under review")).toBeInTheDocument();
+    expect(within(confirmation).getByText(/Submitted/)).toBeInTheDocument();
+    expect(within(confirmation).getByText(/Under review/)).toBeInTheDocument();
     expect(transitionClaimMock).not.toHaveBeenCalled();
 
     const confirmButton = within(confirmation).getByRole("button", {
@@ -130,7 +130,7 @@ describe("ClaimDetailModal status workflow", () => {
     });
     expect(transitionClaimMock).toHaveBeenCalledOnce();
     expect(
-      await screen.findByText("submitted → under review"),
+      await screen.findByText("Submitted → Under review"),
     ).toBeInTheDocument();
     expect(onUpdated).toHaveBeenCalledOnce();
   });

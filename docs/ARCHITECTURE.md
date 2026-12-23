@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-ClaimDesk is a portfolio full-stack claims-management application using fictional data only. M001-M009.2 are implemented.
+ClaimDesk is a portfolio full-stack claims-management application using fictional data only. M001-M010 are implemented.
 
 - Frontend: React, TypeScript, Vite, Vitest.
 - Backend: Python, FastAPI, SQLModel, Pydantic.
@@ -57,8 +57,18 @@ origin.
 - `frontend/src/layouts/`: navigation shell and current-user display.
 - `frontend/src/features/`: dashboard and business feature pages.
 - `frontend/src/services/api.ts`: credentialed HTTP client, CSRF header attachment, and API types.
+- `frontend/src/i18n.ts` and `frontend/src/locales/`: English, Arabic, and Croatian resources with English fallback.
+- `frontend/src/theme/`: persisted light/dark/system theme context and system-preference listener.
+- `frontend/src/components/ui/PreferenceSelectors.tsx`: shared theme/language controls.
 
 The frontend does not store credentials or session tokens in browser storage. It restores the current user through `/auth/me`, obtains the session CSRF token, and clears auth state on 401 responses.
+
+Theme preference is persisted in `localStorage` under `claim-desk-theme`. The
+early HTML boot script applies the resolved theme before React renders, avoiding
+an initial light/dark flash. Language preference is persisted under
+`claim-desk-language`; changing it updates the document `lang` and `dir`
+attributes immediately. Arabic uses RTL layout and Croatian/English remain LTR.
+Business values stay unchanged; locale-aware formatting is presentation-only.
 
 The login page checks `/auth/demo-status`. When enabled, **Explore Demo** creates
 a guest session through `/auth/demo`, then the normal authentication context

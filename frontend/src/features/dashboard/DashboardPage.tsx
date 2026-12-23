@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { EmptyState, LoadingState } from "../../components/ui/Feedback";
 import { StatusBadge } from "../../components/ui/StatusBadge";
@@ -34,6 +35,7 @@ export function DashboardPage({
   onNavigate,
   canCreateClaims = true,
 }: DashboardPageProps) {
+  const { t } = useTranslation();
   const [policyholderCount, setPolicyholderCount] = useState<number | null>(
     null,
   );
@@ -106,8 +108,8 @@ export function DashboardPage({
     <div className="view">
       <section className="page-intro">
         <div>
-          <h2>Good day. Here is your claims workspace.</h2>
-          <p>Monitor records, intake new claims, and keep claim details current.</p>
+          <h2>{t("dashboard.introTitle")}</h2>
+          <p>{t("dashboard.introDescription")}</p>
         </div>
         {canCreateClaims && (
           <button
@@ -116,26 +118,29 @@ export function DashboardPage({
             onClick={() => onNavigate("claims")}
           >
             <Icon name="plus" />
-            Register claim
+            {t("dashboard.registerClaim")}
           </button>
         )}
       </section>
 
-      <section className="metric-grid" aria-label="Reimbursement totals">
+      <section
+        className="metric-grid"
+        aria-label={t("dashboard.reimbursementTotals")}
+      >
         <FinancialMetricCard
-          label="Total approved"
+          label={t("dashboard.totalApproved")}
           value={financialSummary?.total_approved_amount ?? null}
           loading={loading}
           onClick={() => onNavigate("reimbursements")}
         />
         <FinancialMetricCard
-          label="Total reimbursed"
+          label={t("dashboard.totalReimbursed")}
           value={financialSummary?.total_reimbursed_amount ?? null}
           loading={loading}
           onClick={() => onNavigate("reimbursements")}
         />
         <FinancialMetricCard
-          label="Outstanding reimbursements"
+          label={t("dashboard.outstanding")}
           value={financialSummary?.total_outstanding_amount ?? null}
           loading={loading}
           onClick={() => onNavigate("reimbursements")}
@@ -145,30 +150,30 @@ export function DashboardPage({
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2>Reimbursement status</h2>
-            <p>Claim counts from the aggregate financial endpoint.</p>
+            <h2>{t("dashboard.reimbursementStatus")}</h2>
+            <p>{t("dashboard.reimbursementDescription")}</p>
           </div>
         </div>
         {loading ? (
-          <LoadingState label="Loading reimbursement totals…" />
+          <LoadingState label={t("dashboard.loadingReimbursements")} />
         ) : (
           <div className="status-grid">
             <div className="status-card">
-              <span>Awaiting reimbursement</span>
+              <span>{t("dashboard.awaiting")}</span>
               <strong>
                 {financialSummary?.number_of_claims_awaiting_reimbursement ??
                   0}
               </strong>
             </div>
             <div className="status-card">
-              <span>Partially reimbursed</span>
+              <span>{t("dashboard.partiallyReimbursed")}</span>
               <strong>
                 {financialSummary?.number_of_partially_reimbursed_claims ??
                   0}
               </strong>
             </div>
             <div className="status-card">
-              <span>Fully reimbursed</span>
+              <span>{t("dashboard.fullyReimbursed")}</span>
               <strong>
                 {financialSummary?.number_of_fully_reimbursed_claims ?? 0}
               </strong>
@@ -179,21 +184,24 @@ export function DashboardPage({
 
       {error && <div className="alert error-alert">{error}</div>}
 
-      <section className="metric-grid" aria-label="Workspace totals">
+      <section
+        className="metric-grid"
+        aria-label={t("dashboard.workspaceTotals")}
+      >
         <MetricCard
-          label="Policyholders"
+          label={t("navigation.policyholders")}
           value={policyholderCount}
           loading={loading}
           onClick={() => onNavigate("policyholders")}
         />
         <MetricCard
-          label="Insurance policies"
+          label={t("navigation.policies")}
           value={policyCount}
           loading={loading}
           onClick={() => onNavigate("policies")}
         />
         <MetricCard
-          label="Claims"
+          label={t("navigation.claims")}
           value={claimCount}
           loading={loading}
           onClick={() => onNavigate("claims")}
@@ -203,18 +211,18 @@ export function DashboardPage({
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2>Claims by status</h2>
-            <p>Current claim totals from status-filtered API requests.</p>
+            <h2>{t("dashboard.claimsByStatus")}</h2>
+            <p>{t("dashboard.statusDescription")}</p>
           </div>
         </div>
 
         {loading ? (
-          <LoadingState label="Loading claim status totals…" />
+          <LoadingState label={t("dashboard.loadingStatus")} />
         ) : claimCount === 0 ? (
           <EmptyState
-            title="No claim status data"
-            description="Register a claim to see status totals."
-            actionLabel="Register claim"
+            title={t("dashboard.noStatusData")}
+            description={t("dashboard.noStatusDescription")}
+            actionLabel={t("dashboard.registerClaim")}
             onAction={() => onNavigate("claims")}
           />
         ) : (
@@ -232,25 +240,25 @@ export function DashboardPage({
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2>Recent claims</h2>
-            <p>Latest claim records returned by the API.</p>
+            <h2>{t("dashboard.recentClaims")}</h2>
+            <p>{t("dashboard.recentDescription")}</p>
           </div>
           <button
             type="button"
             className="text-button"
             onClick={() => onNavigate("claims")}
           >
-            View all claims <Icon name="chevron" />
+            {t("dashboard.viewAllClaims")} <Icon name="chevron" />
           </button>
         </div>
 
         {loading ? (
-          <LoadingState label="Loading recent claims…" />
+          <LoadingState label={t("dashboard.loadingRecent")} />
         ) : recentClaims.length === 0 ? (
           <EmptyState
-            title="No claims yet"
-            description="Register the first claim to begin the workflow."
-            actionLabel="Register claim"
+            title={t("dashboard.noClaims")}
+            description={t("dashboard.noClaimsDescription")}
+            actionLabel={t("dashboard.registerClaim")}
             onAction={() => onNavigate("claims")}
           />
         ) : (
@@ -258,28 +266,28 @@ export function DashboardPage({
             <table>
               <thead>
                 <tr>
-                  <th>Claim</th>
-                  <th>Incident date</th>
-                  <th>Amount</th>
-                  <th>Status</th>
+                  <th>{t("dashboard.claim")}</th>
+                  <th>{t("dashboard.incidentDate")}</th>
+                  <th>{t("dashboard.amount")}</th>
+                  <th>{t("dashboard.status")}</th>
                 </tr>
               </thead>
               <tbody>
                 {recentClaims.map((claim) => (
                   <tr key={claim.id}>
-                    <td data-label="Claim">
+                    <td data-label={t("dashboard.claim")}>
                       <strong>{claim.claim_number}</strong>
                       <span className="cell-secondary">
-                        Policy #{claim.policy_id}
+                        {t("dashboard.policy")} #{claim.policy_id}
                       </span>
                     </td>
-                    <td data-label="Incident date">
+                    <td data-label={t("dashboard.incidentDate")}>
                       {formatDate(claim.incident_date)}
                     </td>
-                    <td data-label="Amount">
+                    <td data-label={t("dashboard.amount")}>
                       {formatCurrency(claim.claimed_amount)}
                     </td>
-                    <td data-label="Status">
+                    <td data-label={t("dashboard.status")}>
                       <StatusBadge status={claim.status} />
                     </td>
                   </tr>

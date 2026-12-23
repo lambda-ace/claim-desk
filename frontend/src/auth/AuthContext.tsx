@@ -19,6 +19,7 @@ import {
   type LoginPayload,
 } from "../services/api";
 import { AuthContext } from "./auth-context";
+import i18n from "../i18n";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -47,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setInitializationError(
             error instanceof Error
               ? error.message
-              : "Unable to restore the authentication session.",
+              : i18n.t("errors.restoreSession"),
           );
         }
       } finally {

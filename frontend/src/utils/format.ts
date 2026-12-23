@@ -1,10 +1,11 @@
 import type { ClaimStatus } from "../services/api";
+import i18n from "../i18n";
 
 export function formatDate(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
-    : new Intl.DateTimeFormat("en-US", {
+    : new Intl.DateTimeFormat(i18n.language, {
         year: "numeric",
         month: "short",
         day: "numeric",
@@ -15,7 +16,7 @@ export function formatDateTime(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
-    : new Intl.DateTimeFormat("en-US", {
+    : new Intl.DateTimeFormat(i18n.language, {
         year: "numeric",
         month: "short",
         day: "numeric",
@@ -28,7 +29,7 @@ export function formatCurrency(value: string): string {
   const amount = Number(value);
   return Number.isNaN(amount)
     ? value
-    : new Intl.NumberFormat("en-IE", {
+    : new Intl.NumberFormat(i18n.language, {
         style: "currency",
         currency: "EUR",
         minimumFractionDigits: 2,
@@ -37,9 +38,21 @@ export function formatCurrency(value: string): string {
 }
 
 export function statusLabel(status: ClaimStatus): string {
-  return status.replaceAll("_", " ");
+  return i18n.t(`status.${status}`);
 }
 
 export function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "An unexpected error occurred.";
+  if (!(error instanceof Error)) return i18n.t("errors.unexpected");
+
+  const knownMessages: Record<string, string> = {
+    "An unexpected error occurred.": "errors.unexpected",
+    "Unable to restore the authentication session.": "errors.restoreSession",
+    "The API request failed.": "errors.apiRequestFailed",
+    "Invalid request data.": "errors.invalidRequestData",
+    "Unexpected backend response.": "errors.backendResponse",
+  };
+
+  return knownMessages[error.message]
+    ? i18n.t(knownMessages[error.message])
+    : error.message;
 }

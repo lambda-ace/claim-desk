@@ -5,6 +5,7 @@ import {
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
+import { useTranslation } from "react-i18next";
 import {
   DetailItem,
   EmptyState,
@@ -26,6 +27,7 @@ import {
   type ReimbursementSummary,
 } from "../../services/api";
 import { ReimbursementForm } from "../reimbursements/ReimbursementForm";
+import i18n from "../../i18n";
 import {
   formatCurrency,
   formatDate,
@@ -49,6 +51,7 @@ export function ClaimDetailModal({
   canManageClaims = true,
   canRecordReimbursements = true,
 }: ClaimDetailModalProps) {
+  const { t } = useTranslation();
   const [claim, setClaim] = useState<Claim | null>(null);
   const [history, setHistory] = useState<ClaimStatusHistory[]>([]);
   const [summary, setSummary] = useState<ReimbursementSummary | null>(null);
@@ -195,7 +198,9 @@ export function ClaimDetailModal({
         numericAmount > Number(claim?.claimed_amount)
       ) {
         setError(
-          `Enter an approved amount greater than zero and no more than ${claim?.claimed_amount ?? "the claimed amount"}.`,
+          t("claims.approvedAmountValidation", {
+            maximum: claim?.claimed_amount ?? t("common.notAvailable"),
+          }),
         );
         return;
       }
@@ -254,16 +259,16 @@ export function ClaimDetailModal({
       >
         <div className="modal-header">
           <div>
-            <span className="header-eyebrow">Claim details</span>
+            <span className="header-eyebrow">{t("claims.details")}</span>
             <h2 id="claim-detail-title">
-              {claim?.claim_number ?? "Loading claim…"}
+              {claim?.claim_number ?? t("common.loading")}
             </h2>
           </div>
           <button
             ref={closeButtonRef}
             type="button"
             className="icon-button"
-            aria-label="Close claim details"
+            aria-label={t("claims.closeDetails")}
             onClick={onClose}
           >
             <Icon name="close" />
@@ -273,53 +278,59 @@ export function ClaimDetailModal({
         {error && <div className="alert error-alert">{error}</div>}
 
         {loading ? (
-          <LoadingState label="Loading claim details…" />
+          <LoadingState label={t("claims.loadingDetails")} />
         ) : claim ? (
           <>
             <div className="detail-grid">
-              <DetailItem label="Claim number" value={claim.claim_number} />
-              <DetailItem label="Policy" value={`#${claim.policy_id}`} />
               <DetailItem
-                label="Status"
+                label={t("claims.claimNumber")}
+                value={claim.claim_number}
+              />
+              <DetailItem
+                label={t("claims.policy")}
+                value={`#${claim.policy_id}`}
+              />
+              <DetailItem
+                label={t("claims.status")}
                 value={<StatusBadge status={claim.status} />}
               />
               <DetailItem
-                label="Created"
+                label={t("claims.created")}
                 value={formatDateTime(claim.created_at)}
               />
               <DetailItem
-                label="Claimed amount"
+                label={t("claims.claimedAmount")}
                 value={formatCurrency(claim.claimed_amount)}
               />
               <DetailItem
-                label="Approved amount"
+                label={t("claims.approvedAmount")}
                 value={
                   claim.approved_amount === null
-                    ? "Not approved"
+                    ? t("claims.notApproved")
                     : formatCurrency(claim.approved_amount)
                 }
               />
               <DetailItem
-                label="Total reimbursed"
+                label={t("claims.totalReimbursed")}
                 value={formatCurrency(summary?.total_reimbursed ?? "0")}
               />
               <DetailItem
-                label="Outstanding"
+                label={t("claims.outstanding")}
                 value={
                   summary?.remaining_amount === null ||
                   summary?.remaining_amount === undefined
-                    ? "Not available"
+                    ? t("common.notAvailable")
                     : formatCurrency(summary.remaining_amount)
                 }
               />
               <DetailItem
-                label="Reimbursement status"
+                label={t("claims.reimbursementStatus")}
                 value={
                   summary?.reimbursement_status
                     ? reimbursementStatusLabel(
                         summary.reimbursement_status,
                       )
-                    : "Loading"
+                    : t("claims.loadingStatus")
                 }
               />
             </div>
@@ -330,14 +341,12 @@ export function ClaimDetailModal({
                 onSubmit={(event) => void handleTransition(event)}
               >
               <div className="form-section-heading">
-                <h3>Claim status</h3>
-                <p>
-                  Permitted next statuses are provided by the backend.
-                </p>
+                <h3>{t("claims.claimStatus")}</h3>
+                <p>{t("claims.statusDescription")}</p>
               </div>
               <div className="status-form-controls">
                 <label className="field">
-                  <span>Next status</span>
+                  <span>{t("claims.nextStatus")}</span>
                   <select
                     key={claim.status}
                     name="new_status"
@@ -347,7 +356,9 @@ export function ClaimDetailModal({
                     defaultValue={claim.allowed_next_statuses[0] ?? ""}
                   >
                     {claim.allowed_next_statuses.length === 0 ? (
-                      <option value="">No further transitions</option>
+                      <option value="">
+                        {t("claims.noTransitions")}
+                      </option>
                     ) : (
                       claim.allowed_next_statuses.map((status) => (
                         <option key={status} value={status}>
@@ -364,7 +375,9 @@ export function ClaimDetailModal({
                     submitting || claim.allowed_next_statuses.length === 0
                   }
                 >
-                  {submitting ? "Updating…" : "Update status"}
+                  {submitting
+                    ? t("common.updating")
+                    : t("claims.updateStatus")}
                 </button>
               </div>
               </form>
@@ -372,13 +385,13 @@ export function ClaimDetailModal({
 
             <section className="activity-section">
               <div className="form-section-heading">
-                <h3>Reimbursement history</h3>
-                <p>Chronological manually recorded payments.</p>
+                <h3>{t("claims.reimbursementHistory")}</h3>
+                <p>{t("claims.reimbursementDescription")}</p>
               </div>
               {reimbursements.length === 0 ? (
                 <EmptyState
-                  title="No reimbursements recorded"
-                  description="Payments for this claim will appear here."
+                  title={t("claims.noReimbursements")}
+                  description={t("claims.noReimbursementsDescription")}
                 />
               ) : (
                 <ol className="timeline">
@@ -388,7 +401,8 @@ export function ClaimDetailModal({
                       <div>
                         <strong>{formatCurrency(item.amount)}</strong>
                         <span>
-                          {item.payment_reference ?? "No payment reference"}
+                          {item.payment_reference ??
+                            t("claims.noPaymentReference")}
                         </span>
                         <time dateTime={item.payment_date}>
                           {formatDate(item.payment_date)}
@@ -414,15 +428,15 @@ export function ClaimDetailModal({
 
             <section className="activity-section">
               <div className="form-section-heading">
-                <h3>Activity timeline</h3>
-                <p>Recorded claim-status changes, oldest first.</p>
+                <h3>{t("claims.activityTimeline")}</h3>
+                <p>{t("claims.activityDescription")}</p>
               </div>
               {historyLoading ? (
-                <LoadingState label="Loading claim activity…" />
+                <LoadingState label={t("claims.loadingActivity")} />
               ) : history.length === 0 ? (
                 <EmptyState
-                  title="No activity recorded"
-                  description="This claim has no recorded status history."
+                  title={t("claims.noActivity")}
+                  description={t("claims.noActivityDescription")}
                 />
               ) : (
                 <ol className="timeline">
@@ -432,13 +446,13 @@ export function ClaimDetailModal({
                       <div>
                         <strong>
                           {entry.previous_status === null
-                            ? "Claim submitted"
+                            ? t("claims.claimSubmitted")
                             : `${statusLabel(entry.previous_status)} → ${statusLabel(entry.new_status)}`}
                         </strong>
                         <span>
                           {entry.previous_status === null
-                            ? "Initial submission"
-                            : "Status changed"}
+                            ? t("claims.initialSubmission")
+                            : t("claims.statusChanged")}
                         </span>
                         <time dateTime={entry.changed_at}>
                           {formatDateTime(entry.changed_at)}
@@ -456,15 +470,12 @@ export function ClaimDetailModal({
                 onSubmit={(event) => void handleSubmit(event)}
               >
               <div className="form-section-heading">
-                <h3>Edit permitted details</h3>
-                <p>
-                  Claim number, policy, and status are managed by the backend
-                  and cannot be changed here.
-                </p>
+                <h3>{t("claims.editDetails")}</h3>
+                <p>{t("claims.editDescription")}</p>
               </div>
               <div className="form-grid">
                 <label className="field">
-                  <span>Incident date</span>
+                  <span>{t("claims.incidentDate")}</span>
                   <input
                     name="incident_date"
                     type="date"
@@ -473,7 +484,7 @@ export function ClaimDetailModal({
                   />
                 </label>
                 <label className="field">
-                  <span>Claimed amount</span>
+                  <span>{t("claims.claimedAmount")}</span>
                   <div className="input-prefix">
                     <span aria-hidden="true">€</span>
                     <input
@@ -494,14 +505,14 @@ export function ClaimDetailModal({
                   className="secondary-button"
                   onClick={onClose}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="submit"
                   className="primary-button"
                   disabled={submitting}
                 >
-                  {submitting ? "Saving…" : "Save changes"}
+                  {submitting ? t("common.saving") : t("claims.saveChanges")}
                 </button>
               </div>
               </form>
@@ -509,8 +520,8 @@ export function ClaimDetailModal({
           </>
         ) : (
           <EmptyState
-            title="Claim unavailable"
-            description="The requested claim could not be loaded."
+            title={t("claims.unavailable")}
+            description={t("claims.unavailableDescription")}
           />
         )}
 
@@ -532,16 +543,17 @@ export function ClaimDetailModal({
                 onSubmit={(event) => void handleConfirmTransition(event)}
               >
                 <h3 id="status-confirmation-title">
-                  Confirm status transition
+                  {t("claims.confirmTransition")}
                 </h3>
                 <p id="status-confirmation-description">
-                  Change this claim from{" "}
-                  <strong>{statusLabel(claim.status)}</strong> to{" "}
-                  <strong>{statusLabel(pendingStatus)}</strong>?
+                  {t("claims.confirmTransitionDescription", {
+                    from: statusLabel(claim.status),
+                    to: statusLabel(pendingStatus),
+                  })}
                 </p>
                 {pendingStatus === "approved" && (
                   <label className="field">
-                    <span>Approved amount</span>
+                    <span>{t("claims.approvedAmount")}</span>
                     <div className="input-prefix">
                       <span aria-hidden="true">€</span>
                       <input
@@ -559,7 +571,7 @@ export function ClaimDetailModal({
                       />
                     </div>
                     <small>
-                      Claimed amount:{" "}
+                      {t("claims.claimedAmountLabel")}{" "}
                       {formatCurrency(claim.claimed_amount)}
                     </small>
                   </label>
@@ -572,14 +584,16 @@ export function ClaimDetailModal({
                     disabled={submitting}
                     onClick={cancelTransition}
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </button>
                   <button
                     type="submit"
                     className="primary-button"
                     disabled={submitting}
                   >
-                    {submitting ? "Updating…" : "Confirm"}
+                    {submitting
+                      ? t("common.updating")
+                      : t("common.confirm")}
                   </button>
                 </div>
               </form>
@@ -592,11 +606,5 @@ export function ClaimDetailModal({
 }
 
 function reimbursementStatusLabel(status: ReimbursementStatus): string {
-  return status === "not_reimbursed"
-    ? "Not reimbursed"
-    : status === "partially_reimbursed"
-      ? "Partially reimbursed"
-      : status === "fully_reimbursed"
-        ? "Fully reimbursed"
-        : "Not approved";
+  return i18n.t(`status.${status}`);
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import {
   EmptyState,
   LoadingState,
@@ -13,14 +14,15 @@ import {
 } from "../../services/api";
 import { formatDateTime, getErrorMessage } from "../../utils/format";
 
-const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
-  { value: "admin", label: "Administrator" },
-  { value: "claims_handler", label: "Claims handler" },
-  { value: "finance", label: "Finance" },
-  { value: "read_only", label: "Read only" },
+const ROLE_OPTIONS: UserRole[] = [
+  "admin",
+  "claims_handler",
+  "finance",
+  "read_only",
 ];
 
 export function UsersPage() {
+  const { t } = useTranslation();
   const [users, setUsers] = useState<UserRead[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -77,7 +79,10 @@ export function UsersPage() {
     if (
       role === user.role ||
       !window.confirm(
-        `Change ${user.full_name}'s role to ${role.replace("_", " ")}?`,
+        t("users.confirmRole", {
+          name: user.full_name,
+          role: t(`roles.${role}`),
+        }),
       )
     ) {
       return;
@@ -97,7 +102,7 @@ export function UsersPage() {
   async function handleActiveChange(user: UserRead, isActive: boolean) {
     if (
       !isActive &&
-      !window.confirm(`Deactivate ${user.full_name}'s account?`)
+      !window.confirm(t("users.confirmDeactivate", { name: user.full_name }))
     ) {
       return;
     }
@@ -116,9 +121,9 @@ export function UsersPage() {
   return (
     <div className="view">
       <PageHeading
-        title="User administration"
-        description="Create accounts and assign ClaimDesk roles."
-        actionLabel="Create user"
+        title={t("users.title")}
+        description={t("users.description")}
+        actionLabel={t("users.createUser")}
         onAction={() => setShowForm(true)}
       />
 
@@ -128,20 +133,20 @@ export function UsersPage() {
         <section className="panel">
           <form onSubmit={(event) => void handleCreate(event)}>
             <div className="form-section-heading">
-              <h2>Create user</h2>
-              <p>The user must change this temporary password on first login.</p>
+              <h2>{t("users.createUser")}</h2>
+              <p>{t("users.createDescription")}</p>
             </div>
             <div className="form-grid">
               <label className="field">
-                <span>Email</span>
+                <span>{t("policyholders.email")}</span>
                 <input name="email" type="email" required />
               </label>
               <label className="field">
-                <span>Full name</span>
+                <span>{t("users.fullName")}</span>
                 <input name="full_name" required />
               </label>
               <label className="field">
-                <span>Temporary password</span>
+                <span>{t("users.temporaryPassword")}</span>
                 <input
                   name="temporary_password"
                   type="password"
@@ -152,11 +157,11 @@ export function UsersPage() {
                 />
               </label>
               <label className="field">
-                <span>Role</span>
+                <span>{t("users.role")}</span>
                 <select name="role" required defaultValue="read_only">
                   {ROLE_OPTIONS.map((role) => (
-                    <option key={role.value} value={role.value}>
-                      {role.label}
+                    <option key={role} value={role}>
+                      {t(`roles.${role}`)}
                     </option>
                   ))}
                 </select>
@@ -168,14 +173,14 @@ export function UsersPage() {
                 className="secondary-button"
                 onClick={() => setShowForm(false)}
               >
-                Cancel
+                {t("common.cancel")}
               </button>
               <button
                 type="submit"
                 className="primary-button"
                 disabled={submitting}
               >
-                {submitting ? "Creating…" : "Create user"}
+                {submitting ? t("users.creating") : t("users.createUser")}
               </button>
             </div>
           </form>
@@ -185,40 +190,42 @@ export function UsersPage() {
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2>Accounts</h2>
-            <p>{users.length} user accounts</p>
+            <h2>{t("users.accounts")}</h2>
+            <p>{t("users.accountCount", { count: users.length })}</p>
           </div>
         </div>
 
         {loading ? (
-          <LoadingState label="Loading users…" />
+          <LoadingState label={t("users.loading")} />
         ) : users.length === 0 ? (
           <EmptyState
-            title="No users"
-            description="Create the first non-administrator account."
+            title={t("users.noUsers")}
+            description={t("users.noUsersDescription")}
           />
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>User</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                  <th>Actions</th>
+                  <th>{t("users.user")}</th>
+                  <th>{t("users.role")}</th>
+                  <th>{t("users.status")}</th>
+                  <th>{t("users.created")}</th>
+                  <th>{t("common.actions")}</th>
                 </tr>
               </thead>
               <tbody>
                 {users.map((user) => (
                   <tr key={user.id}>
-                    <td data-label="User">
+                    <td data-label={t("users.user")}>
                       <strong>{user.full_name}</strong>
                       <span className="cell-secondary">{user.email}</span>
                     </td>
-                    <td data-label="Role">
+                    <td data-label={t("users.role")}>
                       <select
-                        aria-label={`Role for ${user.full_name}`}
+                        aria-label={t("users.roleFor", {
+                          name: user.full_name,
+                        })}
                         value={user.role}
                         disabled={submitting}
                         onChange={(event) =>
@@ -229,20 +236,23 @@ export function UsersPage() {
                         }
                       >
                         {ROLE_OPTIONS.map((role) => (
-                          <option key={role.value} value={role.value}>
-                            {role.label}
+                          <option key={role} value={role}>
+                            {t(`roles.${role}`)}
                           </option>
                         ))}
                       </select>
                     </td>
-                    <td data-label="Status">
-                      {user.is_active ? "Active" : "Inactive"}
-                      {user.must_change_password && " · Password change required"}
+                    <td data-label={t("users.status")}>
+                      {user.is_active
+                        ? t("users.active")
+                        : t("users.inactive")}
+                      {user.must_change_password &&
+                        ` · ${t("users.passwordChangeRequired")}`}
                     </td>
-                    <td data-label="Created">
+                    <td data-label={t("users.created")}>
                       {formatDateTime(user.created_at)}
                     </td>
-                    <td data-label="Actions">
+                    <td data-label={t("common.actions")}>
                       <button
                         type="button"
                         className={
@@ -255,7 +265,9 @@ export function UsersPage() {
                           void handleActiveChange(user, !user.is_active)
                         }
                       >
-                        {user.is_active ? "Deactivate" : "Activate"}
+                        {user.is_active
+                          ? t("users.deactivate")
+                          : t("users.activate")}
                       </button>
                     </td>
                   </tr>

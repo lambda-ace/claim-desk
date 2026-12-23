@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   EmptyState,
   LoadingState,
@@ -17,6 +18,7 @@ import {
 } from "../../utils/format";
 
 export function ReimbursementsPage() {
+  const { t } = useTranslation();
   const [items, setItems] = useState<Reimbursement[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -54,8 +56,8 @@ export function ReimbursementsPage() {
   return (
     <div className="view">
       <PageHeading
-        title="Reimbursements"
-        description="Review manually recorded claim payments."
+        title={t("reimbursements.title")}
+        description={t("reimbursements.description")}
       />
 
       {error && <div className="alert error-alert">{error}</div>}
@@ -63,17 +65,17 @@ export function ReimbursementsPage() {
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2>Payment history</h2>
-            <p>{total} reimbursement records</p>
+            <h2>{t("reimbursements.paymentHistory")}</h2>
+            <p>{t("reimbursements.records", { count: total })}</p>
           </div>
         </div>
 
         {loading ? (
-          <LoadingState label="Loading reimbursements…" />
+          <LoadingState label={t("reimbursements.loading")} />
         ) : items.length === 0 ? (
           <EmptyState
-            title="No reimbursements recorded"
-            description="Approved claims will appear here after a payment is recorded."
+            title={t("reimbursements.noReimbursements")}
+            description={t("reimbursements.noReimbursementsDescription")}
           />
         ) : (
           <>
@@ -81,28 +83,28 @@ export function ReimbursementsPage() {
               <table>
                 <thead>
                   <tr>
-                    <th>Claim</th>
-                    <th>Payment date</th>
-                    <th>Reference</th>
-                    <th>Amount</th>
+                    <th>{t("reimbursements.claim")}</th>
+                    <th>{t("reimbursements.paymentDate")}</th>
+                    <th>{t("reimbursements.reference")}</th>
+                    <th>{t("reimbursements.amount")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((item) => (
                     <tr key={item.id}>
-                      <td data-label="Claim">
+                      <td data-label={t("reimbursements.claim")}>
                         <strong>{item.claim_number}</strong>
                         <span className="cell-secondary">
-                          Reimbursement #{item.id}
+                          {t("reimbursements.reimbursement")} #{item.id}
                         </span>
                       </td>
-                      <td data-label="Payment date">
+                      <td data-label={t("reimbursements.paymentDate")}>
                         {formatDate(item.payment_date)}
                       </td>
-                      <td data-label="Reference">
+                      <td data-label={t("reimbursements.reference")}>
                         {item.payment_reference ?? "—"}
                       </td>
-                      <td data-label="Amount">
+                      <td data-label={t("reimbursements.amount")}>
                         {formatCurrency(item.amount)}
                       </td>
                     </tr>

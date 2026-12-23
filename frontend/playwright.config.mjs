@@ -1,5 +1,8 @@
 export const captureConfig = {
-  baseURL: "https://claimdesk-rq49.onrender.com/",
+  baseURL:
+    process.env.CLAIM_DESK_SCREENSHOT_BASE_URL ??
+    "https://claimdesk-rq49.onrender.com/",
+  apiBaseURL: process.env.CLAIM_DESK_SCREENSHOT_API_URL,
   viewport: {
     width: 1440,
     height: 1000,

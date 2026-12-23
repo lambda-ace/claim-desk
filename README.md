@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/lambda-ace/claim-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/lambda-ace/claim-desk/actions/workflows/ci.yml)
 
-ClaimDesk is a full-stack insurance claims-management portfolio application built to demonstrate a typed React frontend, a Python/FastAPI backend, database migrations, server-side authentication, role-based authorization, and a CI-gated Docker deployment.
+ClaimDesk is a full-stack insurance claims-management portfolio application built to demonstrate a typed React frontend, a Python/FastAPI backend, database migrations, server-side authentication, role-based authorization, localization, theme preferences, and a CI-gated Docker deployment.
 
 The application uses fictional data only. It is a portfolio demonstration, not a production insurance or financial system.
 
@@ -29,31 +29,9 @@ all authenticated guest visitors share the same read-only records.
 
 ## Screenshots
 
-The following views are captured from the live application:
-
-### Login
-
-![ClaimDesk login screen](screenshots/login.png)
-
-### Dashboard
-
-![ClaimDesk dashboard with live workspace totals](screenshots/dashboard.png)
-
-### Claims list
-
-![ClaimDesk claims list with policy and status filters](screenshots/claims-list.png)
-
-### Claim detail
-
-![ClaimDesk claim detail with status history and partial reimbursements](screenshots/claim-detail.png)
-
-### Reimbursements
-
-![ClaimDesk reimbursement history](screenshots/reimbursements.png)
-
-### User administration
-
-![ClaimDesk administrator user-management view](screenshots/user-administration.png)
+The checked-in screenshots are legacy production captures and are not evidence
+of the new theme or localization implementation. Keep them unchanged until the
+updated frontend is deployed and current screenshots can be captured safely.
 
 Run the capture automation from `frontend/`:
 
@@ -61,11 +39,14 @@ Run the capture automation from `frontend/`:
 npm run screenshots
 ```
 
-The automation uses **Explore Demo** for the guest views and targets
-`CLM-DEMO-103` for the claim-detail capture. To capture the administrator-only
-user-administration view, provide `CLAIM_DESK_ADMIN_EMAIL` and
-`CLAIM_DESK_ADMIN_PASSWORD` as environment variables. The script never stores
-credentials or browser session state. See [screenshots/README.md](screenshots/README.md).
+The automation uses **Explore Demo** for guest views and targets English light,
+English dark, Arabic RTL, and Croatian LTR states. The current hosted
+deployment lacks the theme/language selectors, so those targets cannot yet be
+captured from that service. To capture the administrator-only
+user-administration view, provide
+`CLAIM_DESK_ADMIN_EMAIL` and `CLAIM_DESK_ADMIN_PASSWORD` as environment variables.
+The script never stores credentials or browser session state. See
+[screenshots/README.md](screenshots/README.md).
 
 ## Main functionality
 
@@ -119,7 +100,7 @@ See [Architecture](docs/ARCHITECTURE.md) for component boundaries and request fl
 
 | Area | Technology |
 |---|---|
-| Frontend | React 19, TypeScript, Vite |
+| Frontend | React 19, TypeScript, Vite, i18next/react-i18next |
 | Frontend testing | Vitest, React Testing Library, jest-dom, jsdom |
 | Backend | Python 3.11, FastAPI, Uvicorn |
 | Data layer | SQLModel, SQLAlchemy |
@@ -152,6 +133,9 @@ See [Architecture](docs/ARCHITECTURE.md) for component boundaries and request fl
 - Claim detail modal with permitted transitions, status timeline, and reimbursement history.
 - Centralized credentialed API client with CSRF-header attachment.
 - Loading, error, empty, pagination, and confirmation states.
+- Persistent light, dark, and system theme modes.
+- English, Arabic, and Croatian localization with Arabic RTL layout.
+- Locale-aware dates, numbers, and EUR currency formatting.
 
 ## Authentication and authorization
 
@@ -318,7 +302,6 @@ The API and Swagger UI are available at:
 In a second terminal:
 
 ```powershell
-Copy-Item frontend/.env.example frontend/.env
 cd frontend
 npm ci
 npm run dev
@@ -368,6 +351,8 @@ The source and commit history show the following milestones:
 | M006 | Approved amounts, reimbursement ledger, and reconciliation |
 | M007 | Server-side sessions, Argon2id passwords, CSRF protection, roles, user administration, protected frontend routes, and forced password change |
 | M008 | Docker packaging, Render/Neon deployment configuration, PostgreSQL portability, same-origin static serving, readiness checks, and deployment tooling |
+| M009.2 | Public read-only guest access, dedicated demo account, synthetic demo seeding, and screenshot automation |
+| M010 | Persistent light/dark/system themes, English/Arabic/Croatian localization, Arabic RTL support, and portfolio documentation polish |
 
 ## Documentation
 

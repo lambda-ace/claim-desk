@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { createClaim, type Policy } from "../../services/api";
 import { getErrorMessage } from "../../utils/format";
@@ -14,6 +15,7 @@ export function ClaimForm({
   onCancel,
   onCreated,
 }: ClaimFormProps) {
+  const { t } = useTranslation();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,13 +47,13 @@ export function ClaimForm({
     <section className="form-panel" aria-labelledby="claim-form-title">
       <div className="form-panel-header">
         <div>
-          <h2 id="claim-form-title">Register claim</h2>
-          <p>Submit a claim against an existing insurance policy.</p>
+          <h2 id="claim-form-title">{t("claims.registerTitle")}</h2>
+          <p>{t("claims.formDescription")}</p>
         </div>
         <button
           type="button"
           className="icon-button"
-          aria-label="Close claim form"
+          aria-label={t("claims.closeForm")}
           onClick={onCancel}
         >
           <Icon name="close" />
@@ -60,15 +62,15 @@ export function ClaimForm({
       {error && <div className="alert error-alert">{error}</div>}
       {policies.length === 0 ? (
         <div className="inline-empty">
-          Create an insurance policy before registering a claim.
+          {t("claims.createPolicyFirst")}
         </div>
       ) : (
         <form onSubmit={(event) => void handleSubmit(event)}>
           <div className="form-grid">
             <label className="field field-wide">
-              <span>Insurance policy</span>
+              <span>{t("claims.insurancePolicy")}</span>
               <select name="policy_id" required>
-                <option value="">Select a policy</option>
+                <option value="">{t("claims.selectPolicy")}</option>
                 {policies.map((policy) => (
                   <option key={policy.id} value={policy.id}>
                     {policy.policy_number} · {policy.policy_type}
@@ -77,15 +79,15 @@ export function ClaimForm({
               </select>
             </label>
             <label className="field">
-              <span>Claim number</span>
+              <span>{t("claims.claimNumber")}</span>
               <input name="claim_number" required maxLength={64} />
             </label>
             <label className="field">
-              <span>Incident date</span>
+              <span>{t("claims.incidentDate")}</span>
               <input name="incident_date" type="date" required />
             </label>
             <label className="field">
-              <span>Claimed amount</span>
+              <span>{t("claims.claimedAmount")}</span>
               <div className="input-prefix">
                 <span aria-hidden="true">€</span>
                 <input
@@ -105,14 +107,14 @@ export function ClaimForm({
               className="secondary-button"
               onClick={onCancel}
             >
-              Cancel
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
               className="primary-button"
               disabled={submitting}
             >
-              {submitting ? "Saving…" : "Register claim" }
+              {submitting ? t("common.saving") : t("claims.registerClaim")}
             </button>
           </div>
         </form>

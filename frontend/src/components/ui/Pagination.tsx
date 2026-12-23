@@ -1,16 +1,18 @@
+import { useTranslation } from "react-i18next";
+
 interface PaginationProps {
   offset: number;
   limit: number;
   total: number;
   onChange: (offset: number) => void;
 }
-
 export function Pagination({
   offset,
   limit,
   total,
   onChange,
 }: PaginationProps) {
+  const { t } = useTranslation();
   const currentPage = Math.floor(offset / limit) + 1;
   const pageCount = Math.max(1, Math.ceil(total / limit));
   const start = total === 0 ? 0 : offset + 1;
@@ -19,7 +21,7 @@ export function Pagination({
   return (
     <div className="pagination">
       <span>
-        Showing {start}–{end} of {total}
+        {t("common.showing", { start, end, total })}
       </span>
       <div>
         <button
@@ -27,17 +29,20 @@ export function Pagination({
           disabled={offset === 0}
           onClick={() => onChange(Math.max(0, offset - limit))}
         >
-          Previous
+          {t("common.previous")}
         </button>
         <span>
-          Page {currentPage} of {pageCount}
+          {t("common.pageOf", {
+            current: currentPage,
+            count: pageCount,
+          })}
         </span>
         <button
           className="secondary-button"
           disabled={offset + limit >= total}
           onClick={() => onChange(offset + limit)}
         >
-          Next
+          {t("common.next")}
         </button>
       </div>
     </div>

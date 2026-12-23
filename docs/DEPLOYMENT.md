@@ -11,12 +11,12 @@ This guide prepares a public portfolio deployment on Render and Neon. It does no
 - Alembic runs before Uvicorn.
 - No Render PostgreSQL database is provisioned.
 
-The live URL placeholder is `<render-service-url>`. Do not invent or publish a URL until it is created and verified.
+The verified public URL is https://claimdesk-rq49.onrender.com/.
 
 ## 1. Prepare GitHub
 
-1. Confirm `main` contains the M007 commit and is clean.
-2. Push the M008 commit to `origin/main`.
+1. Confirm `main` contains the intended reviewed commit and is clean.
+2. Push the reviewed commit to `origin/main`.
 3. Confirm GitHub Actions CI passes.
 4. Render's Blueprint should deploy from `main`.
 5. Render waits for the repository's CI checks to pass before deploying.
@@ -42,7 +42,7 @@ Neon Free is a portfolio/demo datastore, not a production financial datastore. I
 3. Keep the Web Service plan as Free and region Frankfurt where available.
 4. In the Render dashboard, set `DATABASE_URL` to the Neon pooled connection string.
 5. Set `MIGRATION_DATABASE_URL` to the Neon direct, non-pooled connection string.
-6. Set `CLAIM_DESK_TRUSTED_ORIGINS` to the exact deployed HTTPS origin, for example `https://claimdesk.onrender.com`.
+6. Set `CLAIM_DESK_TRUSTED_ORIGINS` to the exact deployed HTTPS origin, for example `https://claimdesk-rq49.onrender.com`.
 7. Keep `CLAIM_DESK_ENVIRONMENT=production`.
 8. Keep `CLAIM_DESK_COOKIE_NAME=__Host-claim_desk_session`.
 9. Keep `CLAIM_DESK_COOKIE_SECURE=true`.
@@ -87,30 +87,30 @@ The command prompts for the Neon connection string with hidden input. It does no
 
 The account is forced to change its password on first login.
 
-## 6. Create the read-only demo account
+## 6. Create the dedicated demo account
 
-Use the existing administrator user-management process:
+The public demo flow uses the dedicated `demo-visitor@claimdesk.invalid`
+account. It has the existing `read_only` role, no published password, and
+`must_change_password=false`. Never use this account through the normal login
+endpoint.
 
-1. Log in as the initial administrator.
-2. Change the temporary password.
-3. Open User administration.
-4. Create a fictional `read_only` account.
-5. Provide the demo account credentials through the portfolio presentation channel.
-6. Never publish administrator credentials.
-
-The read-only account is for demonstration only.
+Create it through the approved user-management process, then verify that the
+account is active and that `CLAIM_DESK_DEMO_ACCESS_ENABLED=true` is set only
+after the hosted schema and synthetic records have been verified.
 
 ## 7. Seed demo data
 
 Demo seeding is explicitly opt-in and does not run on application startup.
 
-From `backend/`, set `DATABASE_URL` to the target database for that command, then run:
+From `backend/`, use the hidden-input remote mode:
 
 ```powershell
-python scripts/seed_demo_data.py --confirm
+python scripts/seed_demo_data.py --remote --confirm
 ```
 
-The script uses fictional identifiers and values. It checks existing policyholder, policy, claim, history, and reimbursement identifiers before inserting. Running it again does not duplicate records.
+The script prompts for the Neon database URL with hidden input, verifies the
+PostgreSQL schema head, rejects unrelated or conflicting records, and writes
+synthetic records in one transaction. Running it again does not duplicate records.
 
 Do not seed from the developer's local SQLite database. Do not use real personal information.
 
@@ -125,6 +125,7 @@ Do not seed from the developer's local SQLite database. Do not use real personal
 | `CLAIM_DESK_COOKIE_NAME` | `claim_desk_session` | `__Host-claim_desk_session` |
 | `CLAIM_DESK_COOKIE_SECURE` | `false` | `true` |
 | `CLAIM_DESK_SESSION_LIFETIME_SECONDS` | `28800` | 28800 or approved override |
+| `CLAIM_DESK_DEMO_ACCESS_ENABLED` | `false` | `true` only after demo verification |
 | `CLAIM_DESK_LOGIN_RATE_LIMIT_MAX` | `5` | 5 or approved override |
 | `CLAIM_DESK_LOGIN_RATE_LIMIT_WINDOW_SECONDS` | `900` | 900 or approved override |
 

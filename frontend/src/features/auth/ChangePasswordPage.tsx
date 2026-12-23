@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/useAuth";
 import { getErrorMessage } from "../../utils/format";
 
 export function ChangePasswordPage() {
+  const { t } = useTranslation();
   const { changePassword } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,8 +31,8 @@ export function ChangePasswordPage() {
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="password-title">
-        <h1 id="password-title">Change your temporary password</h1>
-        <p>Use a passphrase of at least 15 characters.</p>
+        <h1 id="password-title">{t("auth.changePasswordTitle")}</h1>
+        <p>{t("auth.changePasswordDescription")}</p>
         {error && (
           <div className="alert error-alert" role="alert">
             {error}
@@ -38,7 +40,7 @@ export function ChangePasswordPage() {
         )}
         <form onSubmit={(event) => void handleSubmit(event)}>
           <label className="field">
-            <span>New password</span>
+            <span>{t("auth.newPassword")}</span>
             <input
               name="new_password"
               type="password"
@@ -49,7 +51,7 @@ export function ChangePasswordPage() {
             />
           </label>
           <label className="field">
-            <span>Confirm password</span>
+            <span>{t("auth.confirmPassword")}</span>
             <input
               name="confirm_password"
               type="password"
@@ -64,7 +66,9 @@ export function ChangePasswordPage() {
             className="primary-button auth-submit"
             disabled={submitting}
           >
-            {submitting ? "Changing…" : "Change password"}
+            {submitting
+              ? t("auth.changingPassword")
+              : t("auth.changePassword")}
           </button>
         </form>
       </section>

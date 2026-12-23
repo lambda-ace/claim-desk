@@ -17,6 +17,9 @@ const captureFiles = {
   claimDetail: "claim-detail.png",
   reimbursements: "reimbursements.png",
   userAdministration: "user-administration.png",
+  dashboardDark: "dashboard-dark.png",
+  dashboardArabic: "dashboard-arabic.png",
+  claimsCroatian: "claims-croatian.png",
 };
 
 function delay(milliseconds) {
@@ -58,10 +61,11 @@ async function waitForService(page) {
 
 async function waitForPageReady(page) {
   await page.waitForLoadState("networkidle");
-  await page.locator('[role="status"]').waitFor({
-    state: "detached",
-    timeout: captureConfig.pageTimeoutMs,
-  });
+  await page.waitForFunction(
+    () => document.querySelectorAll('[role="status"]').length === 0,
+    undefined,
+    { timeout: captureConfig.pageTimeoutMs },
+  );
 }
 
 async function capture(page, filename) {
@@ -120,6 +124,16 @@ async function main() {
   });
   const page = await context.newPage();
   page.setDefaultTimeout(captureConfig.pageTimeoutMs);
+  if (captureConfig.apiBaseURL) {
+    await page.route("**/api/**", async (route) => {
+      const requestUrl = new URL(route.request().url());
+      const apiUrl = new URL(captureConfig.apiBaseURL);
+      requestUrl.protocol = apiUrl.protocol;
+      requestUrl.hostname = apiUrl.hostname;
+      requestUrl.port = apiUrl.port;
+      await route.continue({ url: requestUrl.toString() });
+    });
+  }
 
   try {
     await waitForService(page);
@@ -138,6 +152,29 @@ async function main() {
 
     await capture(page, captureFiles.dashboard);
 
+    await page
+      .getByRole("combobox", { name: "Theme", exact: true })
+      .selectOption("dark");
+    await capture(page, captureFiles.dashboardDark);
+    await page
+      .getByRole("combobox", { name: "Theme", exact: true })
+      .selectOption("light");
+
+    await page
+      .getByRole("combobox", { name: "Language", exact: true })
+      .selectOption("ar");
+    await page.waitForFunction(
+      () => document.documentElement.dir === "rtl",
+    );
+    await capture(page, captureFiles.dashboardArabic);
+
+    await page
+      .getByRole("combobox", { name: "اللغة", exact: true })
+      .selectOption("en");
+    await page.waitForFunction(
+      () => document.documentElement.dir === "ltr",
+    );
+
     await navigate(page, "Claims", "Claims");
     await page
       .getByRole("row")
@@ -145,6 +182,14 @@ async function main() {
       .getByRole("button", { name: "View", exact: true })
       .waitFor({ timeout: captureConfig.pageTimeoutMs });
     await capture(page, captureFiles.claimsList);
+
+    await page
+      .getByRole("combobox", { name: "Language", exact: true })
+      .selectOption("hr");
+    await page.waitForFunction(
+      () => document.documentElement.lang === "hr",
+    );
+    await capture(page, captureFiles.claimsCroatian);
 
     await page
       .getByRole("row")
@@ -170,32 +215,28 @@ async function main() {
 
     const adminEmail = process.env.CLAIM_DESK_ADMIN_EMAIL;
     const adminPassword = process.env.CLAIM_DESK_ADMIN_PASSWORD;
-    if (!adminEmail || !adminPassword) {
-      throw new Error(
-        "Set CLAIM_DESK_ADMIN_EMAIL and CLAIM_DESK_ADMIN_PASSWORD to capture user-administration.png.",
-      );
+    if (adminEmail && adminPassword) {
+      await context.clearCookies();
+      await page.goto(captureConfig.baseURL, {
+        waitUntil: "domcontentloaded",
+        timeout: captureConfig.pageTimeoutMs,
+      });
+      await page.getByLabel("Email").fill(adminEmail);
+      await page.getByLabel("Password").fill(adminPassword);
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Overview", exact: true })
+        .waitFor({ timeout: captureConfig.pageTimeoutMs });
+
+      await navigate(page, "User administration", "User administration");
+      await page.getByRole("heading", { name: "Accounts" }).waitFor({
+        timeout: captureConfig.pageTimeoutMs,
+      });
+      await capture(page, captureFiles.userAdministration);
     }
 
-    await context.clearCookies();
-    await page.goto(captureConfig.baseURL, {
-      waitUntil: "domcontentloaded",
-      timeout: captureConfig.pageTimeoutMs,
-    });
-    await page.getByLabel("Email").fill(adminEmail);
-    await page.getByLabel("Password").fill(adminPassword);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await page
-      .getByRole("button", { name: "Overview", exact: true })
-      .waitFor({ timeout: captureConfig.pageTimeoutMs });
-
-    await navigate(page, "User administration", "User administration");
-    await page.getByRole("heading", { name: "Accounts" }).waitFor({
-      timeout: captureConfig.pageTimeoutMs,
-    });
-    await capture(page, captureFiles.userAdministration);
-
     output.write(
-      `Captured six screenshots in ${screenshotsDirectory}\n`,
+      `Captured screenshots in ${screenshotsDirectory}\n`,
     );
   } finally {
     await context.close();

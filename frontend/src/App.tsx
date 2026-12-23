@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AuthProvider } from "./auth/AuthContext";
 import { useAuth } from "./auth/useAuth";
+import { ThemeProvider } from "./theme/ThemeContext";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { ClaimsPage } from "./features/claims/ClaimsPage";
 import { PoliciesPage } from "./features/policies/PoliciesPage";
@@ -17,6 +19,7 @@ import "./App.css";
 type ConnectionStatus = "checking" | "connected" | "disconnected";
 
 function AppContent() {
+  const { t } = useTranslation();
   const { user, initializing, logout } = useAuth();
   const [activeView, setActiveView] = useState<AppView>("overview");
   const [connectionStatus, setConnectionStatus] =
@@ -69,7 +72,7 @@ function AppContent() {
       <main className="auth-page">
         <div className="loading-state" role="status">
           <span className="loading-spinner" />
-          Restoring session…
+          {t("common.loading")}
         </div>
       </main>
     );
@@ -119,9 +122,11 @@ function AppContent() {
 
 function App() {
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

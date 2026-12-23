@@ -5,8 +5,8 @@
 :root {
   font-family:
     Inter, "Segoe UI", Arial, Helvetica, sans-serif;
-  color: #172333;
-  background: #f4f6f8;
+  color: var(--ink);
+  background: var(--canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -15,14 +15,14 @@
 
 html {
   min-width: 320px;
-  background: #f4f6f8;
+  background: var(--canvas);
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: #f4f6f8;
+  background: var(--canvas);
 }
 
 button,
@@ -38,7 +38,7 @@ button {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid rgba(53, 109, 168, 0.24);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -49,5 +49,5 @@ select {
 }
 
 ::selection {
-  background: #dbeaf7;
+  background: var(--blue-soft);
 }

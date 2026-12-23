@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   EmptyState,
   LoadingState,
@@ -32,6 +33,7 @@ export function ClaimsPage({
   canManageClaims = true,
   canRecordReimbursements = true,
 }: ClaimsPageProps) {
+  const { t } = useTranslation();
   const [items, setItems] = useState<Claim[]>([]);
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [total, setTotal] = useState(0);
@@ -110,9 +112,9 @@ export function ClaimsPage({
   return (
     <div className="view">
       <PageHeading
-        title="Claims"
-        description="Register claims and review the permitted claim details."
-        actionLabel={canManageClaims ? "Register claim" : undefined}
+        title={t("claims.title")}
+        description={t("claims.description")}
+        actionLabel={canManageClaims ? t("claims.registerClaim") : undefined}
         onAction={canManageClaims ? () => setShowForm(true) : undefined}
       />
 
@@ -129,12 +131,12 @@ export function ClaimsPage({
       <section className="panel">
         <div className="panel-header panel-header-controls">
           <div>
-            <h2>All claims</h2>
-            <p>{total} records in the workspace</p>
+            <h2>{t("claims.allClaims")}</h2>
+            <p>{t("claims.records", { count: total })}</p>
           </div>
           <div className="filter-row">
             <label className="compact-field">
-              <span>Policy</span>
+              <span>{t("claims.policy")}</span>
               <select
                 value={policyFilter}
                 onChange={(event) => {
@@ -142,7 +144,7 @@ export function ClaimsPage({
                   setOffset(0);
                 }}
               >
-                <option value="">All policies</option>
+                <option value="">{t("claims.allPolicies")}</option>
                 {policies.map((policy) => (
                   <option key={policy.id} value={policy.id}>
                     {policy.policy_number}
@@ -151,7 +153,7 @@ export function ClaimsPage({
               </select>
             </label>
             <label className="compact-field">
-              <span>Status</span>
+              <span>{t("claims.status")}</span>
               <select
                 value={statusFilter}
                 onChange={(event) => {
@@ -161,7 +163,7 @@ export function ClaimsPage({
                   setOffset(0);
                 }}
               >
-                <option value="">All statuses</option>
+                <option value="">{t("claims.allStatuses")}</option>
                 {CLAIM_STATUSES.map((status) => (
                   <option key={status} value={status}>
                     {statusLabel(status)}
@@ -173,16 +175,16 @@ export function ClaimsPage({
         </div>
 
         {loading ? (
-          <LoadingState label="Loading claims…" />
+          <LoadingState label={t("claims.loading")} />
         ) : items.length === 0 ? (
           <EmptyState
-            title="No claims found"
+            title={t("claims.noClaims")}
             description={
               policyFilter || statusFilter
-                ? "No claims match the selected filters."
-                : "Register the first claim for an existing policy."
+                ? t("claims.noClaimsFiltered")
+                : t("claims.noClaimsFirst")
             }
-            actionLabel="Register claim"
+            actionLabel={t("claims.registerClaim")}
             onAction={() => setShowForm(true)}
           />
         ) : (
@@ -191,34 +193,34 @@ export function ClaimsPage({
               <table>
                 <thead>
                   <tr>
-                    <th>Claim</th>
-                    <th>Policy</th>
-                    <th>Incident date</th>
-                    <th>Claimed amount</th>
-                    <th>Status</th>
-                    <th aria-label="Actions" />
+                    <th>{t("claims.claim")}</th>
+                    <th>{t("claims.policy")}</th>
+                    <th>{t("claims.incidentDate")}</th>
+                    <th>{t("claims.claimedAmount")}</th>
+                    <th>{t("claims.status")}</th>
+                    <th aria-label={t("common.actions")} />
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((claim) => (
                     <tr key={claim.id}>
-                      <td data-label="Claim">
+                      <td data-label={t("claims.claim")}>
                         <strong>{claim.claim_number}</strong>
                         <span className="cell-secondary">
-                          Record #{claim.id}
+                          {t("claims.record")} #{claim.id}
                         </span>
                       </td>
-                      <td data-label="Policy">
+                      <td data-label={t("claims.policy")}>
                         {policyNumbers.get(claim.policy_id) ??
-                          `Policy #${claim.policy_id}`}
+                          `${t("claims.policy")} #${claim.policy_id}`}
                       </td>
-                      <td data-label="Incident date">
+                      <td data-label={t("claims.incidentDate")}>
                         {formatDate(claim.incident_date)}
                       </td>
-                      <td data-label="Claimed amount">
+                      <td data-label={t("claims.claimedAmount")}>
                         {formatCurrency(claim.claimed_amount)}
                       </td>
-                      <td data-label="Status">
+                      <td data-label={t("claims.status")}>
                         <StatusBadge status={claim.status} />
                       </td>
                       <td className="action-cell">
@@ -227,7 +229,7 @@ export function ClaimsPage({
                           className="row-action"
                           onClick={() => setSelectedClaimId(claim.id)}
                         >
-                          View
+                          {t("claims.view")}
                         </button>
                       </td>
                     </tr>

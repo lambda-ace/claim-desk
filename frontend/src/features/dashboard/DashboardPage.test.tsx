@@ -70,7 +70,7 @@ describe("DashboardPage", () => {
     expect(await screen.findByText("7")).toBeInTheDocument();
     expect(await screen.findByText("€1,000.00")).toBeInTheDocument();
     const submittedCard = screen
-      .getAllByText("submitted")
+      .getAllByText("Submitted")
       .map((element) => element.closest(".status-card"))
       .find((element) => element !== null);
     expect(submittedCard).not.toBeNull();

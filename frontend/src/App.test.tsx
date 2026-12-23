@@ -1,4 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -55,10 +60,25 @@ function authValue(user: AuthUser | null) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
+  document.documentElement.removeAttribute("data-theme");
   checkApiHealthMock.mockResolvedValue({ status: "ok" });
 });
 
 describe("App authentication routing", () => {
+  it("changes the theme after authentication", async () => {
+    useAuthMock.mockReturnValue(authValue(baseUser));
+    render(<App />);
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Theme" }), {
+      target: { value: "dark" },
+    });
+
+    await waitFor(() =>
+      expect(document.documentElement.dataset.theme).toBe("dark"),
+    );
+  });
+
   it("shows login when no session exists", () => {
     useAuthMock.mockReturnValue(authValue(null));
     render(<App />);

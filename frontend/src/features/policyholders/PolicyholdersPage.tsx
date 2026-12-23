@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   EmptyState,
   LoadingState,
@@ -20,6 +21,7 @@ interface PolicyholdersPageProps {
 export function PolicyholdersPage({
   canCreate = true,
 }: PolicyholdersPageProps) {
+  const { t } = useTranslation();
   const [items, setItems] = useState<Policyholder[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -63,9 +65,11 @@ export function PolicyholdersPage({
   return (
     <div className="view">
       <PageHeading
-        title="Policyholder records"
-        description="Create and review policyholders associated with insurance policies."
-        actionLabel={canCreate ? "New policyholder" : undefined}
+        title={t("policyholders.title")}
+        description={t("policyholders.description")}
+        actionLabel={
+          canCreate ? t("policyholders.newPolicyholder") : undefined
+        }
         onAction={canCreate ? () => setShowForm(true) : undefined}
       />
 
@@ -81,18 +85,20 @@ export function PolicyholdersPage({
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2>All policyholders</h2>
-            <p>{total} records in the workspace</p>
+            <h2>{t("policyholders.allPolicyholders")}</h2>
+            <p>{t("policyholders.records", { count: total })}</p>
           </div>
         </div>
 
         {loading ? (
-          <LoadingState label="Loading policyholders…" />
+          <LoadingState label={t("policyholders.loading")} />
         ) : items.length === 0 ? (
           <EmptyState
-            title="No policyholders"
-            description="Create the first policyholder to add insurance policies."
-            actionLabel={canCreate ? "New policyholder" : undefined}
+            title={t("policyholders.noPolicyholders")}
+            description={t("policyholders.noPolicyholdersDescription")}
+            actionLabel={
+              canCreate ? t("policyholders.newPolicyholder") : undefined
+            }
             onAction={canCreate ? () => setShowForm(true) : undefined}
           />
         ) : (
@@ -101,28 +107,28 @@ export function PolicyholdersPage({
               <table>
                 <thead>
                   <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Phone</th>
-                    <th>Created</th>
+                    <th>{t("policyholders.name")}</th>
+                    <th>{t("policyholders.email")}</th>
+                    <th>{t("policyholders.phone")}</th>
+                    <th>{t("policyholders.created")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((policyholder) => (
                     <tr key={policyholder.id}>
-                      <td data-label="Name">
+                      <td data-label={t("policyholders.name")}>
                         <strong>{policyholder.full_name}</strong>
                         <span className="cell-secondary">
-                          Record #{policyholder.id}
+                          {t("policyholders.record")} #{policyholder.id}
                         </span>
                       </td>
-                      <td data-label="Email">
+                      <td data-label={t("policyholders.email")}>
                         {policyholder.email ?? "—"}
                       </td>
-                      <td data-label="Phone">
+                      <td data-label={t("policyholders.phone")}>
                         {policyholder.phone ?? "—"}
                       </td>
-                      <td data-label="Created">
+                      <td data-label={t("policyholders.created")}>
                         {formatDate(policyholder.created_at)}
                       </td>
                     </tr>
